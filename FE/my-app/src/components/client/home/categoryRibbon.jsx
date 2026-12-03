@@ -184,7 +184,7 @@ export default function CategoryRibbon() {
       style={{ fontFamily: SF_TEXT }}
     >
       <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-12">
-        <div className="flex items-center justify-start md:justify-center gap-4 sm:gap-8 lg:gap-10 overflow-x-auto no-scrollbar scroll-smooth py-2">
+        <div className="flex items-start justify-center-safe gap-2 xl:gap-4 overflow-x-auto no-scrollbar scroll-smooth py-2">
           {displayCategories.map((cat, idx) => {
             const isActive =
               isProductsPage &&
@@ -196,7 +196,7 @@ export default function CategoryRibbon() {
               <Link
                 key={cat.id || cat.slug}
                 to={cat.href}
-                className="group flex flex-col items-center gap-2.5 shrink-0 no-underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] rounded-2xl p-1"
+                className="group flex w-30 shrink-0 flex-col items-center gap-2.5 rounded-2xl p-1 no-underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3B82F6] sm:w-32"
                 aria-label={`Xem danh mục ${cat.name}`}
               >
                 {/* 3D Tactile Spatial Glass Capsule Button */}
@@ -214,7 +214,7 @@ export default function CategoryRibbon() {
                 {/* Category Label */}
                 <span
                   className={[
-                    "text-[12px] sm:text-[13px] tracking-tight text-center whitespace-nowrap transition-colors duration-200",
+                    "w-full min-h-8 text-center text-[12px] sm:text-[13px] leading-4 tracking-tight whitespace-normal wrap-anywhere transition-colors duration-200",
                     isActive
                       ? "font-bold text-[#18181B]"
                       : "font-medium text-[#71717A] group-hover:text-[#18181B]",
