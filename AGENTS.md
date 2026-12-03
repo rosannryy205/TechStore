@@ -2,14 +2,55 @@
 
 > Phạm vi: toàn bộ repository TechStore, bao gồm các Git worktree. Đây là tài liệu hướng dẫn hành động, không phải mô tả tham khảo. **MUST** = bắt buộc; **MUST NOT** = cấm; **SHOULD** = mặc định áp dụng, chỉ ngoại lệ khi có lý do cụ thể và được ghi nhận.
 
-## 1. Thứ tự ưu tiên và quy trình làm việc
+## 1. Human-led development — quyền quyết định và quy trình làm việc
 
-1. Tuân thủ yêu cầu trực tiếp của người dùng, các ràng buộc an toàn và hướng dẫn có hiệu lực cao hơn. Không tự suy diễn quyền thực hiện thao tác nguy hiểm.
-2. Đọc `AGENTS.md`, `.agentrules.md` (nếu tồn tại), tài liệu task và các quy định chuyên biệt áp dụng cho file cần sửa. Nếu có xung đột giữa hai tài liệu trong repository, **dừng phần công việc bị ảnh hưởng**, nêu chính xác hai quy tắc mâu thuẫn và xin quyết định; không tự chọn quy tắc thuận tiện.
-3. Trước khi sửa code: chạy `git status --short`; xác định worktree hiện tại, phạm vi task và thay đổi sẵn có. Đọc ít nhất **hai file cùng loại** trong khu vực chức năng (nếu chỉ có một thì đọc một), cùng nơi import/gọi chúng. Kiểm tra API, schema, cách export và cách chuyển lỗi.
-4. Tái sử dụng module, helper, validator, service và UI component hiện có trước khi tạo mới. Chỉ thay đổi file thuộc phạm vi task; không refactor/format hàng loạt để đồng bộ phong cách.
-5. Sau khi sửa: kiểm tra diff (bao gồm staged/unstaged/untracked), chạy kiểm tra phù hợp, đối chiếu tiêu chí nghiệm thu, ghi rõ kết quả thực tế và giới hạn chưa kiểm chứng.
-6. **Không tự ý** commit, push, merge, reset, checkout cưỡng bức, xóa file hoặc sửa worktree/branch khác. Không ghi đè thay đổi chưa commit của người dùng hoặc agent khác. Không chạy lệnh bỏ qua cơ chế phê duyệt/bảo vệ chỉ vì tài liệu có ví dụ lệnh.
+**Nguyên tắc:** Người dùng quyết định nghiệp vụ, kiến trúc, phạm vi và nghiệm thu. Agent khảo sát, đề xuất, triển khai, kiểm thử. Ưu tiên code đúng, dễ hiểu, dễ kiểm chứng và bảo trì; không tối đa hóa số dòng code hoặc tài liệu.
+
+### 1.1. Quyền hạn và khảo sát
+
+1. Tuân thủ yêu cầu trực tiếp của người dùng, ràng buộc an toàn và hướng dẫn có hiệu lực cao hơn. Không suy diễn quyền thao tác nguy hiểm.
+2. Đọc `AGENTS.md`, `.agentrules.md` (nếu có), tài liệu task và rules chuyên biệt. Nếu xung đột, dừng phần bị ảnh hưởng, nêu hai quy tắc và xin quyết định.
+3. Trước khi sửa: chạy `git status --short`, xác định worktree/branch, baseline commit (`git rev-parse HEAD`) và thay đổi staged/unstaged/untracked có trước. Ghi nhận đủ để tách thay đổi của task; HEAD không phải toàn bộ baseline khi worktree bẩn. Nếu không tách được, báo giới hạn.
+4. Đọc ít nhất hai file cùng loại (nếu chỉ có một thì đọc một), nơi import/gọi chúng; kiểm tra API, schema, export, lỗi. Tái sử dụng module/helper/validator/service/component hiện có.
+5. Không tự ý commit, push, merge, reset, stash, checkout cưỡng bức, xóa file hoặc sửa worktree/branch khác. Không ghi đè thay đổi của người dùng/agent khác hoặc bỏ qua cơ chế bảo vệ.
+
+### 1.2. Phân loại task và phê duyệt
+
+| Loại task | Quy trình |
+| --- | --- |
+| Nhỏ, ít rủi ro: typo, CSS cục bộ, sửa lỗi rõ nguyên nhân, không đổi nghiệp vụ/contract | Khảo sát → nêu phạm vi → sửa → test → báo cáo; không cần duyệt plan riêng. |
+| Tính năng mới, thay đổi nghiệp vụ đáng kể, refactor | Khảo sát → chốt nghiệp vụ → plan → **chờ duyệt** → code từng mốc → review → nghiệm thu. |
+| Rủi ro cao: DB/schema/migration, API contract, auth, phân quyền, module dùng chung, dữ liệu nhạy cảm, thay đổi khó đảo ngược | Plan + tác động + test hồi quy + cách phục hồi phù hợp → **chờ duyệt rõ ràng trước khi sửa**, kể cả diff nhỏ. |
+
+- Phân loại theo hành vi và tác động, không theo số dòng/file. Nếu không chắc, chọn quy trình chặt hơn.
+- Chỉ phê duyệt rõ ràng của người dùng mới cho phép triển khai plan/mốc tương ứng. Không coi yêu cầu tính năng, test pass hoặc tự review là phê duyệt. Không hỏi duyệt lại phần đã được duyệt và không thay đổi.
+- Nếu chỉ được giao khảo sát, giải thích, lập plan hoặc review, không sửa source; chỉ cập nhật tài liệu tương ứng được giao.
+
+### 1.3. Trước khi code
+
+- Làm rõ hành vi hiện tại/mong muốn, quyền, dữ liệu vào/ra, trạng thái, edge cases, phạm vi làm/không làm. Phân biệt sự thật, giả định, quyết định chưa chốt. Không hỏi lại điều đã xác nhận hoặc tự đặt nghiệp vụ.
+- Khi cần quyết định, đưa câu hỏi ngắn, phương án và hệ quả. Trình bày plan trong chat bằng tiếng Việt: trước/sau, luồng chính/lỗi bằng mũi tên hoặc pseudocode ngắn, ví dụ dữ liệu, giải pháp/lý do, file/hàm chính, rủi ro, mốc và tiêu chí nghiệm thu. Không lặp toàn bộ file plan.
+- Chia task lớn thành mốc nhỏ theo nghiệp vụ, kiểm chứng riêng được; nêu phụ thuộc, không chia cứng theo số file hoặc làm hỏng hệ thống giữa chừng.
+- Khi cần duyệt, dừng sau plan, chưa sửa source/test/cấu hình. Sau duyệt chỉ làm phần được phép; mặc định dừng mỗi mốc đã thống nhất, trừ khi người dùng duyệt rõ nhiều mốc.
+
+### 1.4. Trong khi code
+
+- Chỉ sửa phạm vi được giao/duyệt. Không refactor/format hàng loạt, thêm tính năng, dependency, abstraction hoặc layer không cần thiết. Ưu tiên code trực tiếp và tái sử dụng; không đổi tính đúng đắn/bảo mật lấy sự ngắn gọn.
+- Nếu cần thay đổi nghiệp vụ, DB, API, quyền, dependency, module dùng chung hoặc phạm vi ngoài plan: dừng phần bị ảnh hưởng, báo lý do/tác động/phương án, xin duyệt bổ sung. Ghi lịch sử sai khác so với plan.
+- Không chỉnh/xóa test, giảm assertion, tắt lint hoặc nới validation chỉ để pass.
+
+### 1.5. Sau mỗi mốc
+
+- Kiểm toàn bộ diff (staged/unstaged, file mới/xóa) so với baseline và phạm vi; chạy kiểm tra phù hợp; cập nhật Code Review Guide theo Mục 4.2.
+- Chat bàn giao ngắn: đã làm gì, rủi ro/điều chưa đạt, điểm mở code, cách tự kiểm chứng và quyết định tiếp theo. Không lặp toàn bộ báo cáo.
+- **Dừng tại mốc cần duyệt.** Agent báo đã triển khai/kiểm tra, không tự xác nhận nghiệm thu hoặc đi tiếp khi chưa được phép.
+
+### 1.6. Vai trò Agent
+
+- **Planning Agent:** khảo sát, làm rõ nghiệp vụ, đề xuất và lập plan; không tự code.
+- **Coding Agent:** đọc plan đã duyệt và baseline, triển khai đúng mốc, test, tự review và tạo Code Review Guide.
+- **Review Agent:** đọc bằng chứng độc lập theo Mục 4.2, mặc định không sửa source; không chỉ đọc báo cáo Coding Agent.
+- Có thể dùng cùng model ở các phiên riêng. Không gọi tự review là review độc lập. Người dùng duyệt plan/mốc và quyết định nghiệm thu.
 
 ## 2. Công nghệ và ranh giới kiến trúc
 
@@ -127,6 +168,13 @@ module.exports = { getOrders, getOrderDetail };
 - Không log hoặc commit password, JWT, API key, `.env` và dữ liệu nhạy cảm. Backend dùng `process.env`; Frontend dùng `import.meta.env.VITE_*` **chỉ cho giá trị công khai**. Khi thêm biến môi trường, cập nhật `.env.example` nếu có, không đưa giá trị thật.
 - Frontend xử lý loading/error/empty state, thông báo lỗi dễ hiểu và retry khi phù hợp. Không chỉ `console.error` mà bỏ qua trải nghiệm người dùng.
 
+### 3.8. Code dễ hiểu và có thể bảo trì
+
+- Ưu tiên tên hàm/biến phản ánh quy tắc nghiệp vụ; tách các bước kiểm tra quyền, validation, xử lý dữ liệu và side effect theo trách nhiệm của tầng hiện có.
+- Tránh biểu thức lồng ghép khó đọc, magic number có ý nghĩa nghiệp vụ và helper chỉ làm tăng tầng trung gian. Đặt tên cho điều kiện phức tạp khi việc đó thực sự giúp hiểu code.
+- Với logic có nhiều trạng thái/nhánh hoặc kỹ thuật không hiển nhiên, dùng comment ngắn giải thích lý do và invariant cần giữ; không thêm comment diễn giải cú pháp từng dòng.
+- Không viết thêm code để đề phòng nhu cầu chưa có. Không tự đơn giản hóa bằng cách bỏ kiểm tra bảo mật, xử lý lỗi hoặc edge case đã được yêu cầu.
+
 ## 4. Tài liệu task — quy tắc vận hành
 
 ### 4.1. Thư mục và tên file
@@ -135,7 +183,7 @@ module.exports = { getOrders, getOrderDetail };
 | --- | --- | --- |
 | Phỏng vấn yêu cầu | `docs/interviews/` | `YYYY-MM-DD-ten-task-interview.md` |
 | Kế hoạch | `docs/task-plans/` | `YYYY-MM-DD-ten-task-plan.md` |
-| Báo cáo thay đổi | `docs/code-changes/` | `YYYY-MM-DD-ten-task-change-log.md` |
+| Code Review Guide | `docs/code-changes/` | `YYYY-MM-DD-ten-task-change-log.md` |
 | Code review | `docs/code-reviews/` | `YYYY-MM-DD-ten-task-code-review.md` |
 
 - `ten-task`: chữ thường, tiếng Việt không dấu, các từ nối bằng `-`; **giữ cùng một tên** cho mọi tài liệu thuộc một task. Không dùng hậu tố `final`, `latest`, `v2` để tạo bản sao.
@@ -144,23 +192,112 @@ module.exports = { getOrders, getOrderDetail };
 
 ### 4.2. Điều kiện tạo và nội dung bắt buộc
 
-1. **Interview:** chỉ bắt buộc khi tính năng/nghiệp vụ phức tạp hoặc có quyết định chưa chốt. Khảo sát hiện trạng, ghi câu hỏi/đáp án, các lựa chọn, quyết định chính thức và ranh giới bàn giao. Không tạo cho sửa lỗi nhỏ hoặc task đã đủ đặc tả.
-2. **Task plan:** bắt buộc cho tính năng mới, thay đổi logic đáng kể hoặc refactor. Trước khi tạo, tìm kế hoạch cùng task và cập nhật/tái sử dụng nếu phù hợp. Gồm: mục tiêu; hiện trạng có đường dẫn file; phạm vi làm/không làm; danh sách file dự kiến; phương án và lý do; bước triển khai; rủi ro/edge cases; **acceptance criteria có thể kiểm chứng**; kế hoạch test. Không cần file plan riêng cho chỉnh typo/format nhỏ không đổi hành vi trừ khi được yêu cầu.
-3. **Change log:** sau task có thay đổi code, kiểm tra diff thực tế, liệt kê **từng file thêm/sửa/xóa**. Với mỗi file nêu thành phần thay đổi, logic trước/sau, input/điều kiện/output, mục đích nghiệp vụ, lý do chọn cách làm, tác dụng cốt lõi, ảnh hưởng liên tầng. Mô tả luồng tổng thể, đánh giá phương án, test thực tế và đối chiếu từng acceptance criterion: **Đạt / Chưa đạt / Chưa kiểm chứng**. Không ghi “đã tối ưu” khi không có bằng chứng.
-4. **Code review độc lập:** lưu `docs/code-reviews/`, ghi task, ngày tạo, liên kết plan/change log, baseline commit/diff và file phạm vi. Đánh giá riêng **Standards** (quy tắc, kiến trúc, security, code smells, tài liệu) và **Spec** (từng acceptance criterion, thiếu/sai/thừa chức năng); liệt kê findings, test/lint/build và giới hạn; kết luận **Đạt / Cần sửa / Không đạt**.
-5. **Không sửa acceptance criteria sau khi code để hợp thức hóa kết quả.** Nếu yêu cầu thực sự thay đổi, ghi rõ thay đổi và lý do trong kế hoạch lẫn change log; giữ lịch sử truy vết.
+**1. Interview:** bắt buộc khi nghiệp vụ phức tạp hoặc có quyết định chưa chốt. Khảo sát hiện trạng, ghi câu hỏi/đáp án, các lựa chọn, quyết định đã xác nhận, nội dung còn mở và ranh giới bàn giao. Không tạo cho sửa lỗi nhỏ hoặc task đã đủ đặc tả. Không tạo thêm tài liệu trùng nội dung nếu đã có tài liệu cùng task phù hợp.
+
+**2. Task plan:** bắt buộc cho tính năng mới, thay đổi logic đáng kể, refactor hoặc task rủi ro cao. Tìm và cập nhật/tái sử dụng plan cùng task nếu phù hợp. Nội dung:
+
+- Mục tiêu, hiện trạng có đường dẫn file/hàm, hành vi trước/sau, phạm vi làm/không làm.
+- Quy tắc nghiệp vụ đã xác nhận, giả định, quyết định còn mở; luồng dữ liệu chính và lỗi (ví dụ cụ thể hoặc pseudocode ngắn).
+- Giải pháp đề xuất và lý do; chỉ so sánh phương án khác khi có đánh đổi đáng kể. Danh sách file dự kiến, module dùng chung, tác động/rủi ro và cách phục hồi nếu liên quan.
+- Các mốc triển khai, phụ thuộc, phần được phép làm, điểm dừng duyệt; acceptance criteria (AC-01, AC-02...) kiểm chứng được, test dự kiến cho cả thành công và thất bại.
+- Baseline, trạng thái phê duyệt, nội dung người dùng đã duyệt, nội dung thay đổi sau duyệt và lý do. Không tự ghi đã duyệt khi chưa có xác nhận.
+
+Plan phải dễ đọc theo nghiệp vụ trước, kỹ thuật sau; tránh mô tả từng dòng code dự kiến. Không cần file plan riêng cho task nhỏ theo Mục 1.2, trừ khi được yêu cầu.
+
+**3. Code Review Guide (thay thế báo cáo giải thích từng dòng):** sau mỗi mốc có thay đổi code, tạo/cập nhật file tại `docs/code-changes/` theo tên `*-change-log.md` hiện có. Báo cáo là bản đồ để người dùng mở source và tự kiểm chứng, không thay thế Git diff, test hoặc code review độc lập.
+
+- Viết bằng tiếng Việt rõ ràng, giải thích theo **nghiệp vụ và khối logic**, ưu tiên “vì sao”, điều kiện và kết quả, không kể lại cú pháp. Nếu dùng thuật ngữ khó, giải thích ngắn trong ngữ cảnh.
+- Mục tiêu đọc trong 5–10 phút, **khoảng 100 dòng trở xuống mỗi mốc**, tối đa 5 khối logic ưu tiên. Nếu vượt, chia nhóm/mốc trong cùng file; không bỏ rủi ro, file hoặc AC để đạt giới hạn. Giới hạn trình bày không giới hạn kiểm tra.
+- Không giải thích từng dòng, import, CSS, prop/cú pháp cơ bản hoặc từng assertion, trừ khi chúng ảnh hưởng đến hành vi, bảo mật, dữ liệu hoặc một lỗi cụ thể. Không sao chép cả hàm/file hoặc toàn bộ diff. Khi người dùng muốn tìm hiểu chi tiết, giải thích riêng khối được chọn theo từng bước.
+- Kiểm toàn bộ diff; liệt kê đủ file thêm/sửa/xóa kể cả test (có thể nhóm file ít rủi ro), không cần mô tả từng hunk. Không ghi chung chung về rủi ro cao.
+
+**Mẫu Code Review Guide bắt buộc (điền dữ liệu thực tế, bỏ hướng dẫn trong ngoặc):**
+
+```markdown
+# Code Review Guide — Tên task
+Ngày tạo: ... | Mốc: ... | Plan: ... | Baseline: ... | Worktree: ...
+Trạng thái: Đã triển khai / Đang triển khai / Bị chặn; Chờ người dùng nghiệm thu
+
+## 1. Điều cần biết trước khi duyệt
+- Kết quả: [2–3 câu, chức năng đã làm và phạm vi]
+- Chưa đạt / chưa kiểm chứng / rủi ro quan trọng: [nêu rõ hoặc không phát hiện]
+- Quyết định còn cần duyệt và tác động ngoài phạm vi: [...]
+
+## 2. Nghiệp vụ trước và sau
+| Hành vi | Trước | Sau | AC |
+| --- | --- | --- | --- |
+| ... | ... | ... | AC-01 |
+
+## 3. Luồng xử lý
+- Luồng chính: [thao tác → file/hàm → dữ liệu → kết quả]
+- Ví dụ thành công: [input cụ thể → điều kiện → output]
+- Ví dụ lỗi: [input/điều kiện sai → lỗi → trạng thái dữ liệu/UI còn lại]
+
+## 4. Mở code theo thứ tự này
+| Ưu tiên | File:hàm:dòng | Logic và lý do | Rủi ro nếu sai | Cách tự kiểm chứng |
+| --- | --- | --- | --- | --- |
+| Cao | ... | ... | ... | ... |
+- Câu hỏi tự review: [1–3 câu hỏi dự đoán hành vi/edge case; chưa đưa lời giải]
+
+## 5. Phạm vi thay đổi
+- [File thêm/sửa/xóa, mục đích; nhóm các file ít rủi ro nếu phù hợp]
+- Module dùng chung, API/DB/quyền bị ảnh hưởng và chức năng cũ cần test lại: [...]
+- Sai khác so với plan và phê duyệt tương ứng: [...]
+
+## 6. Kiểm chứng và nghiệm thu
+| AC | Đạt / Chưa đạt / Chưa kiểm chứng | Bằng chứng hoặc giới hạn |
+| --- | --- | --- |
+| AC-01 | ... | [test/case, lệnh, kết quả hoặc lý do chưa chạy] |
+- Lệnh đã chạy và kết quả thực tế: [...]
+- Kiểm tra thủ công: [dữ liệu/điều kiện → thao tác → kết quả mong đợi]
+- Chưa kiểm tra, cách tái hiện lỗi còn lại, giới hạn môi trường: [...]
+- Điểm dừng: [phần tiếp theo hoặc quyết định người dùng cần đưa ra]
+```
+
+Khi tạo báo cáo:
+
+- Phần 1 phải ưu tiên lỗi, AC chưa đạt, thay đổi ngoài dự kiến và rủi ro; không giấu chúng sau danh sách file hoặc số liệu test pass.
+- Phần 4 ưu tiên logic nghiệp vụ, truy vấn DB, phân quyền, thay đổi module dùng chung, lỗi/race condition và trạng thái dữ liệu; ghi **đường dẫn tương đối từ root + tên hàm + số dòng thực tế** (code bị xóa dùng dòng baseline). Hai file trùng tên phải ghi rõ FE/BE. Kiểm lại dòng và liên kết từ source cuối; không bịa số dòng.
+- Phần 5 phải có danh sách đầy đủ file thay đổi thuộc task; phân biệt thay đổi đã tồn tại trước task. Đánh dấu thêm/sửa/xóa. Liệt kê ảnh hưởng ngoài tính năng và test hồi quy tương ứng.
+- Phần 6 đối chiếu từng AC với bằng chứng. Phân biệt test đã chạy, dự kiến và kiểm tra thủ công còn thiếu. Test pass không thay thế nghiệm thu.
+- Task nhỏ có thể rút gọn nhưng vẫn nêu phạm vi, điểm mở code, rủi ro và kiểm tra. Cập nhật file cùng task theo mốc, giữ lịch sử và tóm tắt trạng thái hiện tại ở đầu.
+
+**4. Code review độc lập:** lưu tại `docs/code-reviews/`, ghi task, ngày tạo, plan/change log, baseline/diff, phạm vi. Bắt buộc trước nghiệm thu cuối với task tính năng mới, thay đổi nghiệp vụ đáng kể, refactor hoặc rủi ro cao; task nhỏ có thể tự review nếu không có yêu cầu khác.
+
+- Reviewer đọc yêu cầu gốc, plan đã duyệt, source, test và toàn bộ diff; ưu tiên bằng chứng gốc trước kết luận của Coding Agent.
+- Đánh giá riêng **Standards** (rules, kiến trúc, security, độ đơn giản, khả năng bảo trì) và **Spec** (từng AC, thiếu/sai/thừa chức năng, regression, quyền, edge cases); đánh giá chất lượng test, không chỉ số test pass.
+- Findings ở đầu, theo **Blocker / High / Medium / Low**; ghi file:hàm:dòng, điều kiện tái hiện, thực tế/mong đợi, ảnh hưởng, bằng chứng và đề xuất sửa. Không tự đặt yêu cầu mới hoặc coi sở thích là lỗi.
+- Ghi lệnh kiểm tra, kết quả, giới hạn, kết luận **Đạt / Cần sửa / Không đạt**. Nếu chưa review độc lập hoặc thiếu bằng chứng, ghi rõ.
+- Reviewer không tự sửa khi chưa được giao. Coding Agent sửa findings trong phạm vi được phép, kiểm tra lại. Blocker/High hoặc AC bắt buộc chưa đạt cần xử lý hoặc có quyết định rõ ràng của người dùng trong phạm vi cho phép; không tự nghiệm thu.
+
+**5. Quản lý thay đổi yêu cầu:** không sửa AC sau khi code để hợp thức hóa kết quả. Nếu yêu cầu thực sự thay đổi, ghi rõ nội dung cũ/mới, lý do và phê duyệt trong plan lẫn change log. Giữ lịch sử truy vết; không chuyển trạng thái phê duyệt bằng suy đoán.
 
 ## 5. Kiểm tra trước khi bàn giao
 
-- [ ] Đã đọc quy tắc áp dụng và file mẫu cùng loại; không phát sinh xung đột chưa xử lý.
-- [ ] Không thay đổi ngoài phạm vi; giữ nguyên API/DB/export contract trừ khi task yêu cầu.
-- [ ] Backend CommonJS, Frontend ESM; hàm, tên file, import/export, formatting đúng Mục 3.
-- [ ] Route/validator/controller/service/model hoặc component/hook/API service đúng trách nhiệm.
-- [ ] Đã kiểm tra validation, quyền truy cập, lỗi, bảo mật, loading/empty/error và edge cases liên quan.
-- [ ] Đã chạy kiểm tra phù hợp: `git diff --check`; `node --check` với file JS Backend phù hợp; lint/build/test theo scripts hiện có. **Không ghi pass nếu chưa chạy**.
-- [ ] Đã kiểm tra `git status --short`, staged/unstaged/untracked; không động vào worktree khác.
-- [ ] Đã tạo/cập nhật tài liệu cần thiết đúng thư mục, tên, ngày gốc; liên kết nội bộ hợp lệ; đối chiếu từng acceptance criterion với bằng chứng.
-- [ ] Báo cáo cuối ghi rõ: file đã thay đổi, mục đích, kiểm tra đã chạy và kết quả, điều chưa làm/chưa kiểm chứng, rủi ro còn lại.
+### 5.1. Checklist của Agent — bắt buộc
+
+- [ ] Đã đọc rules và file mẫu cùng loại; không còn xung đột chưa xử lý.
+- [ ] Đã ghi baseline, worktree và thay đổi có sẵn; chỉ sửa phạm vi được giao/duyệt, không mở rộng hoặc ghi đè thay đổi của người khác.
+- [ ] Task cần plan đã có phê duyệt tương ứng; các sai khác được nêu và duyệt trước khi triển khai phần bị ảnh hưởng.
+- [ ] Giữ nguyên API/DB/export contract và quyền truy cập trừ thay đổi đã được duyệt; Backend CommonJS, Frontend ESM, naming, formatting và cấu trúc đúng Mục 2–3.
+- [ ] Code rõ ràng, không thêm dependency/abstraction/refactor không cần thiết; các tầng có trách nhiệm đúng.
+- [ ] Đã kiểm tra validation, quyền truy cập, lỗi, bảo mật, loading/empty/error, edge cases và regression liên quan.
+- [ ] Đã kiểm tra `git status --short`, staged/unstaged/untracked; đối chiếu toàn bộ diff (kể cả file mới và file xóa) với baseline/phạm vi; không động vào worktree khác.
+- [ ] Đã chạy kiểm tra phù hợp: `git diff --check`, `git diff --cached --check` nếu có staged changes; `node --check` với JS Backend phù hợp; lint/build/test theo scripts hiện có. Không ghi pass nếu chưa chạy. Ghi rõ nếu không thể chạy và lý do.
+- [ ] Đã kiểm tra từng AC và bằng chứng; không giảm chất lượng test để pass; đã nêu rủi ro và kiểm thử chưa thực hiện.
+- [ ] Đã cập nhật tài liệu đúng thư mục, tên, ngày gốc; Code Review Guide ngắn, đúng đường dẫn/hàm/dòng, đủ file và rủi ro, có cách kiểm chứng. Không giải thích từng dòng.
+- [ ] Đã ghi trạng thái review độc lập nếu cần, các findings còn mở và quyết định cần người dùng đưa ra.
+- [ ] Đã báo cáo ngắn và dừng đúng mốc phê duyệt; chưa tự ý commit/merge/push hoặc tự xác nhận nghiệm thu.
+
+### 5.2. Checklist nghiệm thu dành cho người dùng — Agent không tự đánh dấu
+
+- [ ] Tôi hiểu vấn đề, hành vi trước/sau và các quyết định nghiệp vụ.
+- [ ] Tôi mô tả được luồng dữ liệu, điều kiện chính và ít nhất một trường hợp lỗi; biết file/hàm cần mở và nơi bắt đầu debug.
+- [ ] Tôi hiểu vì sao chọn giải pháp hiện tại và những chức năng khác có thể bị ảnh hưởng.
+- [ ] Tôi đã xem diff/khối logic quan trọng và tự kiểm chứng các AC/rủi ro cần thiết bằng source, test hoặc thao tác thực tế.
+- [ ] Tôi biết phần chưa đạt, chưa kiểm chứng và findings chưa xử lý; tôi quyết định chấp nhận, yêu cầu sửa hoặc từ chối mốc này.
+
+Agent hỗ trợ câu hỏi tự review và hướng dẫn kiểm chứng; giải thích sâu khi được yêu cầu. Không tự tích ô hoặc bắt người dùng trả lời từng câu nếu đã xác nhận nghiệm thu rõ ràng.
 
 ## 6. File tham chiếu để khảo sát (không thay thế việc đọc code hiện tại)
 
