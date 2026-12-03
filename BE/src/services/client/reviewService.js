@@ -1,4 +1,5 @@
 const path = require("path");
+const { Op, literal } = require("sequelize");
 const {
   sequelize,
   Review,
@@ -6,13 +7,68 @@ const {
   ReviewReplies,
   User,
   Product,
+  Brand,
   ProductVariant,
   Order,
   OrderItem,
 } = require("../../models");
 
+const HOME_REVIEW_LIMIT = 6;
+const HOME_REVIEW_EXCERPT_LENGTH = 180;
+
 // Lấy URL tĩnh cho media (đồng bộ với thư mục uploads).
 const mediaUrl = (filename) => `/uploads/reviews/${path.basename(filename)}`;
+
+const formatHomeReviewExcerpt = (content) => {
+  const text = content.trim();
+  const characters = Array.from(text);
+  if (characters.length <= HOME_REVIEW_EXCERPT_LENGTH) return text;
+
+  return `${characters.slice(0, HOME_REVIEW_EXCERPT_LENGTH - 1).join("").trimEnd()}…`;
+};
+
+const getHomeReviews = async () => {
+  const reviews = await Review.findAll({
+    where: {
+      status: "approved",
+      [Op.and]: [
+        literal(`EXISTS (
+          SELECT 1 FROM categories AS category
+          WHERE category.id = product.category_id AND category.status = 1
+        )`),
+        // EXISTS giữ đúng một dòng cho mỗi đánh giá dù Product có nhiều Variant.
+        literal(`EXISTS (
+          SELECT 1 FROM product_variants AS variant
+          WHERE variant.product_id = reviews.product_id AND variant.status = 1
+        )`),
+      ],
+    },
+    attributes: ["id", "rating", "content", "is_verified_purchase"],
+    include: [
+      {
+        model: Product,
+        as: "product",
+        attributes: ["id", "name"],
+        where: { status: 1 },
+        include: [
+          { model: Brand, as: "brand", attributes: [], where: { status: 1 } },
+        ],
+      },
+      { model: User, as: "user", attributes: ["name"] },
+    ],
+    order: [["created_at", "DESC"], ["id", "DESC"]],
+    limit: HOME_REVIEW_LIMIT,
+  });
+
+  return reviews.map((review) => ({
+    id: review.id,
+    product: { id: review.product.id, name: review.product.name },
+    rating: review.rating,
+    excerpt: formatHomeReviewExcerpt(review.content),
+    authorName: review.user?.name?.trim() || "Khách hàng",
+    hasPurchased: Boolean(review.is_verified_purchase),
+  }));
+};
 
 /**
  * Lấy danh sách review của 1 sản phẩm.
@@ -248,6 +304,7 @@ async function toggleLike({ reviewId }) {
 }
 
 module.exports = {
+  getHomeReviews,
   getReviewsByProduct,
   createReview,
   addReply,
