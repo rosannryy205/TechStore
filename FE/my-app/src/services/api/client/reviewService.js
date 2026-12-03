@@ -1,6 +1,10 @@
 import { httpRequest } from "@/services/api/httpClient";
 
 export const reviewService = {
+  getHomeReviews({ signal } = {}) {
+    return httpRequest("/api/reviews/home", { credentials: "omit", signal });
+  },
+
   getReviews(productId, { signal } = {}) {
     return httpRequest(`/api/reviews?productId=${productId}`, {
       credentials: "same-origin",

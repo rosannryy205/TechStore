@@ -5,6 +5,7 @@ import {
   UserCircleIcon,
 } from "@heroicons/react/24/outline";
 import { CheckBadgeIcon } from "@heroicons/react/24/solid";
+import { resolveProductImageUrl } from "@/utils/imageHelper";
 import StarRating from "./starRating";
 
 // Hàm format thời gian tương đối.
@@ -163,13 +164,13 @@ export default function CommentItem({
               >
                 {m.type === "video" ? (
                   <video
-                    src={m.url}
+                    src={resolveProductImageUrl(m.url, null)}
                     controls
                     className="h-full w-full object-cover"
                   />
                 ) : (
                   <img
-                    src={m.url}
+                    src={resolveProductImageUrl(m.url, null)}
                     alt="Ảnh đánh giá"
                     loading="lazy"
                     className="h-full w-full object-cover"

@@ -15,6 +15,7 @@ const vite = await createServer({ server: { middlewareMode: true, ws: false }, a
 const { AuthProvider, useAuth } = await vite.ssrLoadModule("/src/contexts/authContext.jsx");
 const { cartService } = await vite.ssrLoadModule("/src/services/api/client/cartService.js");
 const { reviewService } = await vite.ssrLoadModule("/src/services/api/client/reviewService.js");
+const { API_BASE_URL } = await vite.ssrLoadModule("/src/constants/api.js");
 const { default: CommentSection } = await vite.ssrLoadModule("/src/components/comments/commentSection.jsx");
 const { useCart } = await vite.ssrLoadModule("/src/hooks/client/useCart.js");
 const { useCheckout } = await vite.ssrLoadModule("/src/hooks/client/useCheckout.js");
@@ -88,6 +89,29 @@ test("403 theo vai trò giữ phiên, 401 xóa phiên và phản hồi me cũ kh
   await act(async () => { auth.refreshMe(); });
   await respond(requests.at(-1), { data: { user } });
   assert.equal(auth.isAuthenticated, true);
+});
+
+test("đánh giá tải ảnh và video đính kèm từ Backend", async () => {
+  await mount({ showReviews: true });
+  const reviewList = requests.find(({ url }) => url.includes("/api/reviews?"));
+  const imagePath = "/uploads/reviews/1796298589613-861020105.png";
+  const videoPath = "/uploads/reviews/review.mp4";
+  const externalUrl = "https://example.test/review.png";
+  await respond(reviewList, { data: [{
+    id: 7,
+    rating: 5,
+    content: "Review có tệp đính kèm",
+    media: [
+      { id: 1, type: "image", url: imagePath },
+      { id: 2, type: "video", url: videoPath },
+      { id: 3, type: "image", url: externalUrl },
+    ],
+  }] });
+
+  const images = rootElement.querySelectorAll('img[alt="Ảnh đánh giá"]');
+  assert.equal(images[0].getAttribute("src"), `${API_BASE_URL}${imagePath}`);
+  assert.equal(rootElement.querySelector("video").getAttribute("src"), `${API_BASE_URL}${videoPath}`);
+  assert.equal(images[1].getAttribute("src"), externalUrl);
 });
 
 test("403 ACCOUNT_LOCKED khi thích review đưa giao diện về trạng thái khách", async () => {

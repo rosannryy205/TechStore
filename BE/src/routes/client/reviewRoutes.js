@@ -5,6 +5,7 @@ const requireAuth = require("../../middleware/requireAuth");
 const requireAdmin = require("../../middleware/requireAdmin");
 const upload = require("../../middleware/upload");
 const {
+  getHomeReviewsController,
   getReviewsController,
   createReviewController,
   createReplyController,
@@ -19,6 +20,8 @@ const {
   likeReviewRules,
   handleValidationErrors,
 } = require("../../validators/reviewValidators");
+
+router.get("/home", getHomeReviewsController);
 
 // Lấy danh sách review theo sản phẩm (công khai).
 router.get(

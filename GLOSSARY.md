@@ -40,6 +40,10 @@ _Avoid_: Product searcher, Query filter, Search facet
 Tra cứu Product bằng từ khóa dành cho người mua; mỗi Product xuất hiện tối đa một lần trong tập kết quả dù có nhiều Variant.
 _Avoid_: Variant search, Product Filter (khi nói về tra cứu bằng từ khóa)
 
+**Product Review**:
+Đánh giá của khách hàng về một Product, gồm điểm từ 1 đến 5 sao và nội dung nhận xét.
+_Avoid_: Bình luận chung về TechStore
+
 **Cart**:
 Giỏ hàng trực tuyến lưu trữ trên hệ thống, gắn liền với tài khoản người dùng đã đăng nhập, lưu trữ danh sách các Variant và số lượng chọn mua.
 _Avoid_: Bag, Shopping basket
