@@ -1,6 +1,15 @@
 const fs = require("node:fs/promises");
 const reviewService = require("../../services/client/reviewService");
 
+const getHomeReviewsController = async (req, res, next) => {
+  try {
+    const homeReviews = await reviewService.getHomeReviews();
+    return res.status(200).json({ success: true, data: homeReviews });
+  } catch (error) {
+    return next(error);
+  }
+};
+
 /**
  * GET /api/reviews?productId=
  * - Công khai: ai cũng xem được.
@@ -103,6 +112,7 @@ const likeReviewController = async (req, res, next) => {
 };
 
 module.exports = {
+  getHomeReviewsController,
   getReviewsController,
   createReviewController,
   createReplyController,

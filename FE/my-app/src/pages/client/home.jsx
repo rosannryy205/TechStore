@@ -1,14 +1,17 @@
 import { SF_TEXT } from "@/constants/typography";
 import { useHomeProducts } from "@/hooks/client/useHomeProducts";
+import { useHomeReviews } from "@/hooks/client/useHomeReviews";
 import Hero3D from "@/components/client/home/Hero3D";
 import CategoryRibbon from "@/components/client/home/categoryRibbon";
 import Interactive3DStudio from "@/components/client/home/Interactive3DStudio";
 import Bento3DGrid from "@/components/client/home/Bento3DGrid";
 import HighlightSection from "@/components/client/home/HighlightSection";
 import HomeSkeleton from "@/components/client/home/HomeSkeleton";
+import HomeReviewSection from "@/components/client/home/homeReviewSection";
 
 export default function Home() {
   const { newArrivals, featured, popular, loading, error } = useHomeProducts();
+  const { reviews, isLoading: isLoadingReviews, hasError: hasReviewError, retry: retryReviews } = useHomeReviews();
 
   // Stitch DESIGN.md rule 59 & 121: Skeletal shimmer matching exact layout dimensions, never circular spinners
   if (loading) {
@@ -67,7 +70,14 @@ export default function Home() {
         toneBg="#FFFFFF"
       />
 
-      {/* ─── TẦNG 6: TECHSTORE TRADE-IN & ĐẶC QUYỀN (2-Column Asymmetric Zig-Zag Layout) ─── */}
+      <HomeReviewSection
+        reviews={reviews}
+        isLoading={isLoadingReviews}
+        hasError={hasReviewError}
+        onRetry={retryReviews}
+      />
+
+      {/* ─── TẦNG 7: TECHSTORE TRADE-IN & ĐẶC QUYỀN (2-Column Asymmetric Zig-Zag Layout) ─── */}
       <HighlightSection />
     </main>
   );
