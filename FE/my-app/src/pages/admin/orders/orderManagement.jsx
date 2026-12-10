@@ -19,6 +19,7 @@ export default function OrderManagement() {
     refreshOrders,
     busy,
     bulkResult,
+    canApproveOrders,
     totalOrders,
     currentPage,
     totalPages,
@@ -69,7 +70,7 @@ export default function OrderManagement() {
   };
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto font-sans text-[#1d1d1f]">
+    <div className="w-full min-w-0 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto font-sans text-[#1d1d1f]">
       {/* Toast Notification */}
       <Notification
         isOpen={notification.isOpen}
@@ -122,15 +123,15 @@ export default function OrderManagement() {
         totalPages={totalPages}
         totalOrders={totalOrders}
         onPageChange={handlePageChange}
-        onToggleSelectOne={handleSelectOne}
-        onToggleSelectAll={handleSelectAll}
+        onToggleSelectOne={canApproveOrders ? handleSelectOne : undefined}
+        onToggleSelectAll={canApproveOrders ? handleSelectAll : undefined}
         onOpenDetail={handleOpenDetail}
         onQuickAdvance={handleQuickAdvance}
       />
 
       {/* 5. Thanh tác vụ hàng loạt nổi */}
       <OrderBulkActionBar
-        selectedCount={loading ? 0 : selectedOrderIds.length}
+        selectedCount={loading || !canApproveOrders ? 0 : selectedOrderIds.length}
         onBulkAdvance={handleBulkAdvance}
         onClearSelection={() => setSelectedOrderIds([])}
       />

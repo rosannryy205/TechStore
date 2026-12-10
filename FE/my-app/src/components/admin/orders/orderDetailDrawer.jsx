@@ -26,6 +26,7 @@ const STEPS = [
   { key: "confirmed", label: "Đã xác nhận", icon: CheckCircleIcon },
   { key: "processing", label: "Đang chuẩn bị", icon: CubeIcon },
   { key: "shipping", label: "Đang giao", icon: TruckIcon },
+  { key: "awaiting_receipt", label: ORDER_STATUS_MAP.awaiting_receipt.label, icon: TruckIcon },
   { key: "completed", label: "Đã giao", icon: ShieldCheckIcon },
 ];
 
@@ -41,6 +42,7 @@ export default function OrderDetailDrawer({
 
   const currentStatusIndex = ORDER_STATUS_FLOW.indexOf(order.order_status);
   const isCancelled = order.order_status === "cancelled";
+  const isDeliveryFailed = order.order_status === "delivery_failed";
   const isCompleted = order.order_status === "completed";
 
   // Backend trả thao tác được phép, tách khỏi tập trạng thái đọc để dừng ở Shipping.
@@ -123,7 +125,7 @@ export default function OrderDetailDrawer({
           {/* ════════ BODY (SCROLLABLE) ════════ */}
           <div className="flex-1 overflow-y-auto p-6 space-y-6">
             {order.action_reason && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">{order.action_reason}</p>}
-            {order.order_status === "shipping" && <p className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800">Đơn đã bàn giao vận chuyển. Admin/Staff dừng xử lý tại đây.</p>}
+            {order.order_status === "shipping" && <p className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm text-blue-800">Đơn đang chờ Shipper nhận giao.</p>}
             <section className="rounded-2xl bg-white p-5 ring-1 ring-black/5">
               <h3 className="mb-3 text-sm font-semibold">Lịch sử trạng thái</h3>
               {!order.status_history?.length && <p className="text-xs text-gray-500">Chưa có lịch sử.</p>}
@@ -165,6 +167,11 @@ export default function OrderDetailDrawer({
                   <div className="mt-2 text-[11px] text-gray-500 italic">
                     * Số lượng tồn kho (Stock) của các biến thể đã được tự động hoàn trả.
                   </div>
+                </div>
+              ) : isDeliveryFailed ? (
+                <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+                  <p className="font-semibold">Giao thất bại</p>
+                  <p className="mt-1 break-words">{order.status_history?.findLast((entry) => entry.to_status === "delivery_failed")?.reason || "Chưa có lý do được ghi nhận."}</p>
                 </div>
               ) : (
                 <>

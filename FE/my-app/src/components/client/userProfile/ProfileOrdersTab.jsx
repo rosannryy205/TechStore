@@ -18,7 +18,9 @@ const STATUS_TABS = [
   { key: "confirmed", label: "Đã xác nhận" },
   { key: "processing", label: "Đang chuẩn bị" },
   { key: "shipping", label: "Đang giao" },
+  { key: "awaiting_receipt", label: "Chờ nhận hàng" },
   { key: "completed", label: "Hoàn tất" },
+  { key: "delivery_failed", label: "Giao thất bại" },
   { key: "cancelled", label: "Đã hủy" },
 ];
 

@@ -1,5 +1,5 @@
 import { SF_DISPLAY } from "@/constants/typography";
-import PaymentMethodSelector from "./paymentMethodSelector";
+import PaymentMethodSelector from "./PaymentMethodSelector";
 
 export default function CheckoutForm({
   formData,

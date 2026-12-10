@@ -1,4 +1,3 @@
-const { DataTypes } = require("sequelize");
 const { sequelize } = require("../config/db");
 const Brand = require("./brandModel");
 const Product = require("./productModel");
@@ -68,6 +67,7 @@ CartItem.belongsTo(ProductVariant, {
 // 1 User có nhiều Order
 User.hasMany(Order, { foreignKey: "user_id", as: "orders" });
 Order.belongsTo(User, { foreignKey: "user_id", as: "user" });
+Order.belongsTo(User, { foreignKey: "shipper_id", as: "shipper", onDelete: "RESTRICT", onUpdate: "CASCADE" });
 
 for (const [model, alias] of [[OrderStatusHistory, "status_history"], [OrderCancellationAttempt, "cancellation_attempts"], [OrderEmailOutbox, "email_notifications"]]) {
   Order.hasMany(model, { foreignKey: "order_id", as: alias });

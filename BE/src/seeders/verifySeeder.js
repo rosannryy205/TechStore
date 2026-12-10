@@ -10,17 +10,11 @@ const {
   sequelize,
   Brand,
   Category,
-  CategoryBrand,
   Product,
   ProductVariant,
   ProductImage,
-  VariantAttribute,
-  VariantAttributeValue,
   User,
-  Cart,
 } = require("../models/index");
-
-const UPLOADS_DIR = path.join(__dirname, "..", "..", "uploads");
 
 async function verify() {
   console.log("🔍 ĐANG KIỂM ĐỊNH TOÀN VẸN DỮ LIỆU SEEDER & HÌNH ẢNH...\n");

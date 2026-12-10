@@ -1,6 +1,6 @@
 import React from "react";
 
-import "./Loading.css";
+import "./loading.css";
 
 /**
  * Global Loading Component (Reusable Across the Entire Project)

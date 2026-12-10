@@ -121,8 +121,22 @@ async function createReview({
       throw err;
     }
 
+    if (productVariantId != null) {
+      const variant = await ProductVariant.findOne({
+        where: { id: productVariantId, product_id: productId },
+        attributes: ["id"],
+        transaction: t,
+      });
+      if (!variant) {
+        throw Object.assign(new Error("Biến thể không thuộc sản phẩm này"), {
+          statusCode: 400,
+          code: "INVALID_REVIEW_VARIANT",
+        });
+      }
+    }
+
     // Kiểm tra user đã mua sản phẩm (bất kỳ variant nào).
-    const purchased = await hasPurchasedProductProduct(userId, productId, t);
+    const purchased = await hasPurchasedProduct(userId, productId, t);
 
     const review = await Review.create(
       {
@@ -155,40 +169,30 @@ async function createReview({
   });
 }
 
-/**
- * Helper: kiểm tra user đã mua sản phẩm hay không (trong transaction).
- * - Duyệt qua OrderItem -> ProductVariant -> Product để xác định sản phẩm.
- */
-async function hasPurchasedProductProduct(userId, productId, t) {
-  // Tìm order đã completed của user.
-  const orders = await Order.findAll({
-    where: { user_id: userId, order_status: "completed" },
-    attributes: ["id"],
-    transaction: t,
-  });
-
-  if (orders.length === 0) return false;
-
-  const orderIds = orders.map((o) => o.id);
-
-  // Tìm order_item thuộc các order này, và biến thể thuộc sản phẩm yêu cầu.
+const hasPurchasedProduct = async (userId, productId, transaction) => {
   const item = await OrderItem.findOne({
-    where: { order_id: orderIds },
     attributes: ["id"],
     include: [
       {
+        model: Order,
+        as: "order",
+        attributes: [],
+        where: { user_id: userId, order_status: "completed" },
+        required: true,
+      },
+      {
         model: ProductVariant,
         as: "variant",
-        attributes: ["id"],
+        attributes: [],
         where: { product_id: productId },
         required: true,
       },
     ],
-    transaction: t,
+    transaction,
   });
 
-  return !!item;
-}
+  return Boolean(item);
+};
 
 /**
  * Admin trả lời review.
@@ -232,19 +236,23 @@ async function updateReviewStatus({ reviewId, status }) {
  * - Giữ đơn giản: tăng 1 mỗi lần gọi (không dùng bảng like riêng).
  */
 async function toggleLike({ reviewId }) {
-  const review = await Review.findByPk(reviewId, {
-    attributes: ["id", "like_count"],
+  return sequelize.transaction(async (transaction) => {
+    const review = await Review.findByPk(reviewId, {
+      attributes: ["id", "like_count"],
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+    if (!review) {
+      const err = new Error("Review không tồn tại");
+      err.statusCode = 404;
+      throw err;
+    }
+
+    review.like_count = (review.like_count || 0) + 1;
+    await review.save({ fields: ["like_count"], transaction });
+
+    return { id: review.id, likeCount: review.like_count };
   });
-  if (!review) {
-    const err = new Error("Review không tồn tại");
-    err.statusCode = 404;
-    throw err;
-  }
-
-  review.like_count = (review.like_count || 0) + 1;
-  await review.save({ fields: ["like_count"] });
-
-  return { id: review.id, likeCount: review.like_count };
 }
 
 module.exports = {

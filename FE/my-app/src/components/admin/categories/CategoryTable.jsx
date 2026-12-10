@@ -1,4 +1,4 @@
-import CategoryTableRow from "./categoryTableRow";
+import CategoryTableRow from "./CategoryTableRow";
 
 export default function CategoryTable({ categories = [] }) {
   return (

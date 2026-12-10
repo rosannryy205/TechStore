@@ -1,4 +1,4 @@
-import BrandTableRow from "./brandTableRow";
+import BrandTableRow from "./BrandTableRow";
 
 export default function BrandTable({ brands = [] }) {
   return (

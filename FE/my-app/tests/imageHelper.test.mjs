@@ -3,7 +3,7 @@ import { after, test } from "node:test";
 import { createServer } from "vite";
 
 const server = await createServer({
-  server: { middlewareMode: true },
+  server: { middlewareMode: true, ws: false },
   appType: "custom",
   optimizeDeps: { noDiscovery: true },
 });

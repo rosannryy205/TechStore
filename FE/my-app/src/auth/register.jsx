@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import { useAuthModal } from "../contexts/authModalContext";
-import InlineAlert from "../components/inlineAlert";
+import InlineAlert from "../components/InlineAlert";
 import PasswordStrengthHints from "./passwordStrengthHints";
 
 const SF_DISPLAY = "SF Pro Display, system-ui, -apple-system, sans-serif";

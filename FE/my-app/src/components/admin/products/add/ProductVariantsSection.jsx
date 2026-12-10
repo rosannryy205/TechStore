@@ -1,6 +1,6 @@
-import { ProductAttributesBuilder } from "./productAttributesBuilder";
-import { ProductBulkSettings } from "./productBulkSettings";
-import { ProductVariantMatrixTable } from "./productVariantMatrixTable";
+import { ProductAttributesBuilder } from "./ProductAttributesBuilder";
+import { ProductBulkSettings } from "./ProductBulkSettings";
+import { ProductVariantMatrixTable } from "./ProductVariantMatrixTable";
 
 export function ProductVariantsSection({
   variantAttributes,

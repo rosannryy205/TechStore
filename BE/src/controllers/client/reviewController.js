@@ -1,3 +1,4 @@
+const fs = require("node:fs/promises");
 const reviewService = require("../../services/client/reviewService");
 
 /**
@@ -38,6 +39,14 @@ const createReviewController = async (req, res, next) => {
 
     return res.status(201).json({ success: true, data: review });
   } catch (err) {
+    if (err.code === "INVALID_REVIEW_VARIANT") {
+      const cleanup = await Promise.allSettled(
+        (req.files || []).map((file) => fs.rm(file.path, { force: true })),
+      );
+      if (cleanup.some((result) => result.status === "rejected")) {
+        console.error("Không thể dọn hết media của review bị từ chối.");
+      }
+    }
     return next(err);
   }
 };

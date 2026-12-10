@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthModalProvider } from "./contexts/authModalContext";
 import { AuthProvider, useAuth } from "./contexts/authContext";
@@ -12,7 +13,7 @@ import Cart from "./pages/client/cart";
 import Checkout from "./pages/client/checkOut";
 import UserProfile from "./pages/client/userProfile";
 import OrderSuccess from "./pages/client/orderSuccess";
-import AdminDashboard from "./pages/admin/adminDashboard";
+import AdminDashboard from "./pages/admin/AdminDashboard";
 import ProductManagement from "./pages/admin/products/productManagement";
 import InventoryManagement from "./pages/admin/products/inventoryManagement";
 import AddProduct from "./pages/admin/products/addProduct";
@@ -22,6 +23,10 @@ import AttributeManagement from "./pages/admin/attribute/attributeManagement";
 import OrderManagement from "./pages/admin/orders/orderManagement";
 import BannerManagement from "./pages/admin/banners/bannerManagement";
 import NotFound from "./pages/client/404";
+
+const ShipperPreview = import.meta.env.DEV ? lazy(() => import("./pages/admin/shipperPreview")) : null;
+const Shipper = lazy(() => import("./pages/client/shipper"));
+const DeliveryAccess = lazy(() => import("./pages/admin/deliveryAccess"));
 
 /**
  * RequireAdmin — guard bảo vệ route admin.
@@ -42,6 +47,12 @@ function RequireAdmin({ children }) {
   }
 
   return children;
+}
+
+function RequireRole({ role, children }) {
+  const { user, loading } = useAuth();
+  if (loading) return <Loading variant="fullscreen" size="medium" text="Đang kiểm tra phiên…" />;
+  return user?.role === role ? children : <Navigate to="/" replace />;
 }
 
 function App() {
@@ -84,12 +95,38 @@ function App() {
               <Route path="products/brands" element={<BrandManagement />} />
               <Route path="products/attributes" element={<AttributeManagement />} />
               <Route path="orders" element={<OrderManagement />} />
+              <Route path="customers/roles" element={(
+                <RequireRole role="admin">
+                  <Suspense fallback={<Loading text="Đang mở quyền giao hàng…" />}>
+                    <DeliveryAccess />
+                  </Suspense>
+                </RequireRole>
+              )} />
               <Route path="banners" element={<BannerManagement />} />
               {/* Catch-all: hiển thị trang NotFound cho
                   mọi link admin chưa build body */}
               <Route path="*" element={<NotFound />} />
             </Route>
 
+            <Route path="/shipper" element={(
+              <RequireRole role="shipper">
+                <Suspense fallback={<Loading variant="fullscreen" text="Đang mở giao hàng…" />}>
+                  <Shipper />
+                </Suspense>
+              </RequireRole>
+            )} />
+            {ShipperPreview && (
+              <Route
+                path="/shipper-preview"
+                element={(
+                  <RequireAdmin>
+                    <Suspense fallback={<Loading variant="fullscreen" size="medium" text="Đang mở bản xem thử…" />}>
+                      <ShipperPreview />
+                    </Suspense>
+                  </RequireAdmin>
+                )}
+              />
+            )}
           </Routes>
         </BrowserRouter>
       </AuthProvider>

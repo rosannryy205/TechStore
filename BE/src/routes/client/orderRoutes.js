@@ -2,6 +2,7 @@ const express = require("express");
 const router = express.Router();
 
 const requireAuth = require("../../middleware/requireAuth");
+const requireShoppingAccount = require("../../middleware/requireShoppingAccount");
 const { cancelRules, validate } = require("../../validators/adminOrderValidators");
 const {
   createOrderController,
@@ -13,10 +14,12 @@ const {
   handleValidationErrors,
 } = require("../../validators/orderValidators");
 
+const requireOrderAccess = [requireAuth, requireShoppingAccount];
+
 // POST /api/orders — Tạo đơn hàng (yêu cầu đăng nhập)
 router.post(
   "/",
-  requireAuth,
+  requireOrderAccess,
   createOrderRules(),
   handleValidationErrors,
   createOrderController,

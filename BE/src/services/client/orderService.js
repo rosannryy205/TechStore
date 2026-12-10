@@ -4,6 +4,7 @@
  * - Transaction đảm bảo tính toàn vẹn dữ liệu
  * - Validate stock server-side, không tin tưởng FE
  */
+const { Op } = require("sequelize");
 const {
   sequelize,
   Order,
@@ -16,16 +17,21 @@ const {
   VariantAttribute,
   OrderStatusHistory,
 } = require("../../models");
-const cartService = require("./cartService");
 const {
   flattenAttributes,
   buildAttributeInclude,
 } = require("../../utils/variantHelper");
 
+const createInsufficientStockError = (variantId, stock, quantity) =>
+  Object.assign(
+    new Error(`Insufficient stock for variant ID ${variantId}. Available: ${stock}, requested: ${quantity}`),
+    { statusCode: 400 },
+  );
+
 /**
  * createOrder
  * - Tạo đơn hàng từ giỏ hàng của user
- * - Transaction: tạo order → tạo order_items → trừ stock → xóa cart_items
+ * - Transaction: tạo order → trừ stock → tạo order_items → xóa cart_items
  *
  * @param {Object} params
  * @param {number} params.userId - ID người dùng
@@ -51,6 +57,7 @@ async function createOrder({
         where: { user_id: userId },
         attributes: ["id"],
         transaction: t,
+        lock: t.LOCK.UPDATE,
       });
 
       if (!cart) {
@@ -118,11 +125,7 @@ async function createOrder({
             : Number(variant.price);
 
         if (Number(variant.stock) < quantity) {
-          const err = new Error(
-            `Insufficient stock for variant ID ${variant.id}. Available: ${variant.stock}, requested: ${quantity}`,
-          );
-          err.statusCode = 400;
-          throw err;
+          throw createInsufficientStockError(variant.id, variant.stock, quantity);
         }
 
         const total = unitPrice * quantity;
@@ -162,24 +165,30 @@ async function createOrder({
         order_id: order.id,
       }));
 
-      await OrderItem.bulkCreate(orderItems, { transaction: t });
-
-      // ─── Trừ stock từng variant ───
-      for (const item of cartItems) {
-        const variant = item.variant;
-        const quantity = Number(item.quantity);
-
-        await ProductVariant.update(
+      // Khóa SKU theo cùng thứ tự trước khi FK của dòng đơn lấy khóa trên biến thể.
+      const stockItems = [...orderItemsData].sort((a, b) => a.product_variant_id - b.product_variant_id);
+      for (const { product_variant_id: variantId, quantity } of stockItems) {
+        const [updated] = await ProductVariant.update(
           {
             stock: sequelize.literal(`stock - ${quantity}`),
             sold_count: sequelize.literal(`sold_count + ${quantity}`),
           },
           {
-            where: { id: variant.id },
+            where: { id: variantId, stock: { [Op.gte]: quantity } },
             transaction: t,
           },
         );
+        if (updated === 0) {
+          const current = await ProductVariant.findByPk(variantId, {
+            attributes: ["stock"],
+            transaction: t,
+            lock: t.LOCK.UPDATE,
+          });
+          throw createInsufficientStockError(variantId, current?.stock ?? 0, quantity);
+        }
       }
+
+      await OrderItem.bulkCreate(orderItems, { transaction: t });
 
       // ─── Xóa toàn bộ cart_items của user ───
       await CartItem.destroy({
@@ -313,10 +322,20 @@ async function getOrdersByUser(userId) {
   });
 
   const history = orders.length ? await OrderStatusHistory.findAll({ where: { order_id: orders.map((order) => order.id) }, attributes: ["order_id", "to_status", "created_at"], order: [["id", "DESC"]], raw: true }) : [];
-  return orders.map((o) => {
-    const plain = o.get({ plain: true });
+  const plainOrders = orders.map((order) => order.get({ plain: true }));
+  const currentStatuses = new Map(plainOrders.map((order) => [order.id, order.order_status]));
+  const statusChangedAt = new Map();
+
+  for (const entry of history) {
+    const orderId = entry.order_id;
+    if (currentStatuses.has(orderId) && currentStatuses.get(orderId) === entry.to_status && !statusChangedAt.has(orderId)) {
+      statusChangedAt.set(orderId, entry.created_at || null);
+    }
+  }
+
+  return plainOrders.map((plain) => {
     plain.order_code = plain.order_code || `TS-${plain.id}`;
-    plain.status_changed_at = history.find((entry) => entry.order_id === plain.id && entry.to_status === plain.order_status)?.created_at || null;
+    plain.status_changed_at = statusChangedAt.get(plain.id) ?? null;
     // Flatten variant attributes cho backward compatibility
     if (plain.items) {
       for (const item of plain.items) {

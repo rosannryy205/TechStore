@@ -1,4 +1,4 @@
-import CartItemRow from "./cartItemRow";
+import CartItemRow from "./CartItemRow";
 
 export default function CartItemList({
   items,

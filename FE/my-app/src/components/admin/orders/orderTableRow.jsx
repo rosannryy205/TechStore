@@ -17,6 +17,7 @@ export default function OrderTableRow({
 }) {
   const firstItem = order.items && order.items[0];
   const otherItemsCount = order.items ? order.items.length - 1 : 0;
+  const nextStatusLabel = ORDER_STATUS_MAP[order.next_status]?.label;
 
   const statusConfig = ORDER_STATUS_MAP[order.order_status] || {
     label: "Cần kiểm tra",
@@ -48,12 +49,13 @@ export default function OrderTableRow({
     >
       {/* Checkbox */}
       <td className="py-4 pl-4 pr-3 sm:pl-6 w-10">
-        <input
+        {onToggleSelect && <input
           type="checkbox"
+          aria-label={`Chọn đơn ${order.order_code}`}
           checked={isSelected}
           onChange={(e) => onToggleSelect(order.id, e.target.checked)}
           className="h-4 w-4 rounded border-gray-300 text-[#0066cc] focus:ring-[#0066cc] cursor-pointer"
-        />
+        />}
       </td>
 
       {/* Cột 1: Mã đơn & Ngày giờ */}
@@ -154,16 +156,16 @@ export default function OrderTableRow({
       {/* Cột 7: Thao tác */}
       <td className="py-4 pl-3 pr-4 sm:pr-6 text-right whitespace-nowrap">
         <div className="flex items-center justify-end gap-1.5">
-          {/* Nút hành động nhanh 1-click nếu là pending */}
-          {order.next_status === "confirmed" && (
+          {nextStatusLabel && (
             <button
               type="button"
               onClick={() => onQuickAdvance(order)}
-              title="Xác nhận đơn ngay (1-Click)"
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-[#0066cc] bg-[#e8f4ff] hover:bg-[#d0e8ff] transition-colors cursor-pointer"
+              title={`Chuyển sang: ${nextStatusLabel}`}
+              aria-label={`Chuyển sang: ${nextStatusLabel}`}
+              className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-[#0066cc] bg-[#e8f4ff] hover:bg-[#d0e8ff] focus-visible:ring-2 focus-visible:ring-[#0066cc] focus-visible:ring-offset-2 transition-colors cursor-pointer"
             >
               <CheckIcon className="h-3.5 w-3.5 stroke-2" />
-              <span>Xác nhận</span>
+              <span>{order.next_status === "confirmed" ? "Xác nhận" : nextStatusLabel}</span>
             </button>
           )}
 

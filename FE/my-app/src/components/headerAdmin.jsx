@@ -43,7 +43,7 @@ const NAV_ITEMS = [
       { label: "Đang xử lý", href: "/admin/orders?status=processing" },
       { label: "Đang giao", href: "/admin/orders?status=shipping" },
       { label: "Đã hủy / Trả hàng", href: "/admin/orders?status=cancelled" },
-      { label: "Theo dõi bản đồ (Shipper)", href: "/admin/orders/map" },
+      { label: "Theo dõi bản đồ (Shipper)", href: import.meta.env.DEV ? "/shipper-preview" : "/admin/orders/map" },
     ],
   },
   {

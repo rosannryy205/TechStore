@@ -2,7 +2,7 @@ const { createHash } = require("node:crypto");
 const { sequelize, User, Order, OrderItem, ProductVariant, OrderStatusHistory, OrderCancellationAttempt } = require("../models");
 const { queueOrderEmail } = require("./orderEmailService");
 
-const STATUSES = ["pending", "confirmed", "processing", "shipping", "completed", "cancelled"];
+const STATUSES = ["pending", "confirmed", "processing", "shipping", "completed", "cancelled", "awaiting_receipt", "delivery_failed"];
 const NEXT = { pending: "confirmed", confirmed: "processing", processing: "shipping" };
 const CANCELLABLE = ["pending", "confirmed", "processing"];
 
@@ -10,13 +10,18 @@ function problem(message, statusCode = 409, code = "ORDER_CONFLICT") {
   return Object.assign(new Error(message), { statusCode, code });
 }
 
-async function loadActor(id, operator = false) {
-  const actor = await User.findByPk(id, { attributes: ["id", "role", "status"] });
+async function loadActor(id, operator = false, transaction) {
+  const actor = await User.findByPk(id, {
+    attributes: ["id", "role", "status", "can_approve_orders"],
+    ...(transaction && { transaction, lock: transaction.LOCK.UPDATE }),
+  });
   if (!actor || actor.status !== 1 || (operator && !["admin", "staff"].includes(actor.role))) {
     throw problem("Bạn không có quyền thực hiện thao tác này.", 403, "FORBIDDEN");
   }
   return actor;
 }
+
+const canApproveOrders = (actor) => actor.role === "admin" || (actor.role === "staff" && Boolean(actor.can_approve_orders));
 
 function dataProblem(order) {
   if (!STATUSES.includes(order.order_status) || !["pending", "paid", "failed"].includes(order.payment_status) || !["cod", "vnpay", "momo"].includes(order.payment_method)) {
@@ -25,13 +30,13 @@ function dataProblem(order) {
   return null;
 }
 
-function allowedActions(order) {
+function allowedActions(order, canApprove = true) {
   const invalid = dataProblem(order);
   const next = NEXT[order.order_status];
   const paymentBlocked = next === "shipping" && order.payment_method !== "cod" && order.payment_status !== "paid";
   return {
     needs_review: Boolean(invalid),
-    next_status: !invalid && !paymentBlocked ? next || null : null,
+    next_status: canApprove && !invalid && !paymentBlocked ? next || null : null,
     can_cancel: !invalid && CANCELLABLE.includes(order.order_status) && order.payment_status !== "paid",
     action_reason: invalid || (paymentBlocked ? "Đơn thanh toán trực tuyến chưa thanh toán, chưa thể giao hàng." : null),
   };
@@ -45,8 +50,11 @@ async function lockedOrder(orderId, actorId, operator, transaction) {
 }
 
 async function advanceOrder({ orderId, actorId, expectedStatus, targetStatus }) {
-  await loadActor(actorId, true);
   return sequelize.transaction(async (transaction) => {
+    const actor = await loadActor(actorId, true, transaction);
+    if (!canApproveOrders(actor)) {
+      throw problem("Admin chưa cấp quyền duyệt đơn cho tài khoản này.", 403, "FORBIDDEN");
+    }
     const order = await lockedOrder(orderId, actorId, true, transaction);
     if (order.order_status !== expectedStatus) throw problem("Đơn đã thay đổi. Vui lòng tải lại trước khi thao tác.");
     const invalid = dataProblem(order);
@@ -64,6 +72,53 @@ async function advanceOrder({ orderId, actorId, expectedStatus, targetStatus }) 
     return { id: order.id, order_status: order.order_status };
   });
 }
+
+const claimOrder = async ({ orderId, actorId }) => sequelize.transaction(async (transaction) => {
+  const actor = await loadActor(actorId, false, transaction);
+  if (actor.role !== "shipper") throw problem("Bạn không có quyền giao hàng.", 403, "FORBIDDEN");
+  const order = await lockedOrder(orderId, actorId, true, transaction);
+  if (order.order_status === "awaiting_receipt" && order.shipper_id === actorId) {
+    return { id: order.id, order_status: order.order_status };
+  }
+  if (order.order_status !== "shipping" || order.shipper_id !== null) {
+    throw problem("Đơn không còn trong danh sách cần giao.", 409, "ORDER_UNAVAILABLE");
+  }
+  await order.update({ shipper_id: actorId, order_status: "awaiting_receipt" }, { transaction });
+  await OrderStatusHistory.create({
+    order_id: order.id, actor_id: actorId, from_status: "shipping", to_status: "awaiting_receipt",
+  }, { transaction });
+  return { id: order.id, order_status: order.order_status };
+});
+
+const finishDelivery = async ({ orderId, actorId, targetStatus, reason, isCodCollected }) =>
+  sequelize.transaction(async (transaction) => {
+    const actor = await loadActor(actorId, false, transaction);
+    if (actor.role !== "shipper") throw problem("Bạn không có quyền giao hàng.", 403, "FORBIDDEN");
+    const order = await lockedOrder(orderId, actorId, true, transaction);
+    if (order.shipper_id !== actorId) throw problem("Không tìm thấy đơn hàng.", 404, "NOT_FOUND");
+    if (order.order_status !== "awaiting_receipt") throw problem("Đơn đã có kết quả giao.");
+
+    const changes = { order_status: targetStatus };
+    if (targetStatus === "completed") {
+      const invalid = dataProblem(order);
+      if (invalid) throw problem(invalid, 409, "NEEDS_REVIEW");
+      if (order.payment_method === "cod") {
+        if (order.total_amount == null || !Number.isFinite(Number(order.total_amount)) || Number(order.total_amount) < 0) {
+          throw problem("Đơn COD thiếu số tiền hợp lệ cần thu.", 409, "NEEDS_REVIEW");
+        }
+        if (!isCodCollected) throw problem("Hãy xác nhận đã thu tiền COD.", 409, "COD_REQUIRED");
+        changes.payment_status = "paid";
+      } else if (order.payment_status !== "paid") {
+        throw problem("Đơn thanh toán trực tuyến chưa được ghi nhận thanh toán.", 409, "PAYMENT_REQUIRED");
+      }
+    }
+    await order.update(changes, { transaction });
+    await OrderStatusHistory.create({
+      order_id: order.id, actor_id: actorId, from_status: "awaiting_receipt", to_status: targetStatus,
+      reason: targetStatus === "delivery_failed" ? reason : null,
+    }, { transaction });
+    return { id: order.id, order_status: order.order_status, payment_status: order.payment_status };
+  });
 
 // Khóa Order trước khi đọc attempt: cả hủy lặp và duyệt/hủy đồng thời được tuần tự hóa.
 async function cancelOrder({ orderId, actorId, operator = false, expectedStatus = "pending", requestId, reason = "" }) {
@@ -137,4 +192,4 @@ async function cancelOrder({ orderId, actorId, operator = false, expectedStatus 
   return outcome.data;
 }
 
-module.exports = { advanceOrder, cancelOrder, loadActor, allowedActions, STATUSES, problem };
+module.exports = { advanceOrder, cancelOrder, claimOrder, finishDelivery, loadActor, canApproveOrders, allowedActions, STATUSES, problem };

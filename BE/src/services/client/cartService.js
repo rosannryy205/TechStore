@@ -1,3 +1,4 @@
+const { Transaction } = require("sequelize");
 const {
   sequelize,
   Cart,
@@ -13,20 +14,94 @@ const {
   buildAttributeInclude,
 } = require("../../utils/variantHelper");
 
-/**
- * getOrCreateCartByUser
- * - Nếu user chưa có cart => tạo mới
- * - Tối ưu: chỉ dùng select theo user_id, không lấy dữ liệu thừa
- */
-async function getOrCreateCartByUser(userId, t) {
-  const [cart] = await Cart.findOrCreate({
+const findCartForUpdate = (userId, transaction) =>
+  Cart.findOne({
     where: { user_id: userId },
-    defaults: { user_id: userId },
-    transaction: t,
+    attributes: ["id", "user_id"],
+    transaction,
+    lock: transaction.LOCK.UPDATE,
   });
 
-  return cart;
-}
+const getOrCreateCartForUpdate = async (userId, transaction) => {
+  const cart = await findCartForUpdate(userId, transaction);
+  if (cart) return cart;
+
+  // Khi hai lượt thêm cùng tạo giỏ, dùng cập nhật không đổi dữ liệu để lấy khóa ghi.
+  await Cart.bulkCreate([{ user_id: userId }], {
+    updateOnDuplicate: ["user_id"],
+    transaction,
+  });
+  return findCartForUpdate(userId, transaction);
+};
+
+const getCartItems = async (cartId, transaction) => {
+  const cartItems = await CartItem.findAll({
+    where: { cart_id: cartId },
+    attributes: ["product_variant_id", "quantity"],
+    include: [
+      // NOTE: CartItem chỉ có product_variant_id trong schema.
+      // Vì vậy KHÔNG include Product trực tiếp với alias "product" (chưa có association CartItem->Product).
+      // Lấy thông tin sản phẩm thông qua ProductVariant.
+      {
+        model: ProductVariant,
+        as: "variant",
+        attributes: [
+          "id",
+          "product_id",
+          "price",
+          "sale_price",
+          "stock",
+          "status",
+        ],
+        include: [
+          ...buildAttributeInclude({
+            VariantAttributeValue,
+            VariantAttribute,
+          }),
+          {
+            model: Product,
+            as: "product",
+            attributes: ["name", "id", "status"],
+            required: false,
+            include: [
+              {
+                model: ProductImage,
+                as: "images",
+                attributes: ["img_url", "variant_id"],
+                required: false,
+              }
+            ]
+          },
+        ],
+      },
+    ],
+    order: [["created_at", "DESC"]],
+    transaction,
+  });
+
+  // Đồng bộ contract cho FE: FE đang map `it.variant_id`
+  return cartItems.map((it) => {
+    const plain = it.get({ plain: true });
+    // Flatten dynamic attributes cho backward compatibility (variant.color, etc.)
+    if (plain.variant) flattenAttributes(plain.variant);
+
+    const variant = plain.variant;
+    const product = variant?.product;
+    const isAvailable = Boolean(
+      variant &&
+      variant.status === 1 &&
+      (!product || product.status === 1) &&
+      variant.stock > 0
+    );
+
+    return {
+      ...plain,
+      variant_id: it.product_variant_id,
+      product: product || {},
+      isAvailable,
+    };
+  });
+};
 
 /**
  * addToCart
@@ -39,7 +114,10 @@ async function addToCart({ userId, productId, variantId, quantity = 1 }) {
   // quantity đã được validate bởi express-validator ở router
   const qty = Number(quantity);
 
-  return sequelize.transaction(async (t) => {
+  // Cho phép hai lượt thêm đầu tiên tranh khóa duy nhất mà không khóa khoảng trống.
+  return sequelize.transaction({ isolationLevel: Transaction.ISOLATION_LEVELS.READ_COMMITTED }, async (t) => {
+    const cart = await getOrCreateCartForUpdate(userId, t);
+
     // validate variant tồn tại + trạng thái + tồn kho
     const variant = await ProductVariant.findOne({
       where: { id: variantId, product_id: productId },
@@ -81,9 +159,6 @@ async function addToCart({ userId, productId, variantId, quantity = 1 }) {
       throw err;
     }
 
-    // tạo/get cart
-    const cart = await getOrCreateCartByUser(userId, t);
-
     // cộng dồn nếu item đã có
     const [item, created] = await CartItem.findOrCreate({
       where: { cart_id: cart.id, product_variant_id: variantId },
@@ -112,78 +187,7 @@ async function addToCart({ userId, productId, variantId, quantity = 1 }) {
       await item.save({ transaction: t, fields: ["quantity"] });
     }
 
-    // Lấy lại cart để FE render (thông tin tối thiểu cần thiết)
-    const cartItems = await CartItem.findAll({
-      where: { cart_id: cart.id },
-      attributes: ["product_variant_id", "quantity"],
-      include: [
-        // NOTE: CartItem chỉ có product_variant_id trong schema.
-        // Vì vậy KHÔNG include Product trực tiếp với alias "product" (chưa có association CartItem->Product).
-        // Lấy thông tin sản phẩm thông qua ProductVariant.
-        {
-          model: ProductVariant,
-          as: "variant",
-          attributes: [
-            "id",
-            "product_id",
-            "price",
-            "sale_price",
-            "stock",
-            "status",
-          ],
-          include: [
-            ...buildAttributeInclude({
-              VariantAttributeValue,
-              VariantAttribute,
-            }),
-            // Nếu cần thông tin Product cho FE, có thể lấy nested qua association sẵn có:
-            // ProductVariant.belongsTo(Product, as: "product_variants")
-            {
-              model: Product,
-              as: "product",
-              attributes: ["name", "id", "status"],
-              required: false,
-              include: [
-                {
-                  model: ProductImage,
-                  as: "images",
-                  attributes: ["img_url", "variant_id"],
-                  required: false,
-                }
-              ]
-            },
-          ],
-        },
-      ],
-
-      order: [["created_at", "DESC"]],
-      transaction: t,
-    });
-
-    // Đồng bộ contract cho FE: FE đang map `it.variant_id`
-    const mappedItems = cartItems.map((it) => {
-      const plain = it.get({ plain: true });
-      // Flatten dynamic attributes cho backward compatibility (variant.color, etc.)
-      if (plain.variant) flattenAttributes(plain.variant);
-
-      const variant = plain.variant;
-      const product = variant?.product;
-      const isAvailable = Boolean(
-        variant &&
-        variant.status === 1 &&
-        (!product || product.status === 1) &&
-        variant.stock > 0
-      );
-
-      return {
-        ...plain,
-        // Contract cho FE: FE cần `variant.product_id` khi map.
-        // Đồng thời giữ `variant_id` ở cấp item.
-        variant_id: it.product_variant_id,
-        product: product || {},
-        isAvailable,
-      };
-    });
+    const mappedItems = await getCartItems(cart.id, t);
 
     return {
       cart: {
@@ -210,71 +214,7 @@ async function getCartByUser(userId) {
     return { cart: null, items: [] };
   }
 
-  const cartItems = await CartItem.findAll({
-    where: { cart_id: cart.id },
-    attributes: ["product_variant_id", "quantity"],
-    include: [
-      // NOTE: CartItem chỉ có product_variant_id trong schema.
-      // Vì vậy KHÔNG include Product trực tiếp với alias "product" (chưa có association CartItem->Product).
-      // Lấy thông tin sản phẩm thông qua ProductVariant.
-      {
-        model: ProductVariant,
-        as: "variant",
-        attributes: [
-          "id",
-          "product_id",
-          "price",
-          "sale_price",
-          "stock",
-          "status",
-        ],
-        include: [
-          ...buildAttributeInclude({
-            VariantAttributeValue,
-            VariantAttribute,
-          }),
-          {
-            model: Product,
-            as: "product",
-            attributes: ["name", "id", "status"],
-            required: false,
-            include: [
-              {
-                model: ProductImage,
-                as: "images",
-                attributes: ["img_url", "variant_id"],
-                required: false,
-              }
-            ]
-          },
-        ],
-      },
-    ],
-    order: [["created_at", "DESC"]],
-  });
-
-  // Đồng bộ contract cho FE: FE đang map `it.variant_id`
-  const mappedItems = cartItems.map((it) => {
-    const plain = it.get({ plain: true });
-    // Flatten dynamic attributes cho backward compatibility (variant.color, etc.)
-    if (plain.variant) flattenAttributes(plain.variant);
-
-    const variant = plain.variant;
-    const product = variant?.product;
-    const isAvailable = Boolean(
-      variant &&
-      variant.status === 1 &&
-      (!product || product.status === 1) &&
-      variant.stock > 0
-    );
-
-    return {
-      ...plain,
-      variant_id: it.product_variant_id,
-      product: product || {},
-      isAvailable,
-    };
-  });
+  const mappedItems = await getCartItems(cart.id);
 
   return {
     cart: {
@@ -295,11 +235,7 @@ async function updateCartItemQuantity({ userId, variantId, quantity }) {
   const qty = Number(quantity);
 
   return sequelize.transaction(async (t) => {
-    const cart = await Cart.findOne({
-      where: { user_id: userId },
-      attributes: ["id"],
-      transaction: t,
-    });
+    const cart = await findCartForUpdate(userId, t);
 
     if (!cart) {
       const err = new Error("Cart not found");
@@ -365,11 +301,7 @@ async function updateCartItemQuantity({ userId, variantId, quantity }) {
  */
 async function removeCartItem({ userId, variantId }) {
   return sequelize.transaction(async (t) => {
-    const cart = await Cart.findOne({
-      where: { user_id: userId },
-      attributes: ["id"],
-      transaction: t,
-    });
+    const cart = await findCartForUpdate(userId, t);
 
     if (!cart) {
       const err = new Error("Cart not found");

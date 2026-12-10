@@ -8,6 +8,10 @@ const OrderModel = sequelize.define(
       type: DataTypes.INTEGER,
       allowNull: false,
     },
+    shipper_id: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+    },
     discount_id: {
       type: DataTypes.INTEGER,
       allowNull: true,
@@ -63,7 +67,9 @@ const OrderModel = sequelize.define(
         "confirmed",
         "processing",
         "shipping",
+        "awaiting_receipt",
         "completed",
+        "delivery_failed",
         "cancelled",
       ),
       allowNull: true,
@@ -82,6 +88,7 @@ const OrderModel = sequelize.define(
     timestamps: true,
     createdAt: "created_at",
     updatedAt: "updated_at",
+    indexes: [{ name: "orders_shipper_status_idx", fields: ["shipper_id", "order_status"] }],
   },
 );
 

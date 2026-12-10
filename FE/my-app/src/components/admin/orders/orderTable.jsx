@@ -34,15 +34,16 @@ export default function OrderTable({
                     scope="col"
                     className="py-3.5 pl-4 pr-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider sm:pl-6 w-10"
                   >
-                    <input
+                    {onToggleSelectAll && <input
                       type="checkbox"
+                      aria-label="Chọn tất cả đơn trên trang"
                       checked={isAllPageSelected}
                       ref={(el) => {
                         if (el) el.indeterminate = isSomeSelected;
                       }}
                       onChange={(e) => onToggleSelectAll(e.target.checked)}
                       className="h-4 w-4 rounded border-gray-300 text-[#0066cc] focus:ring-[#0066cc] cursor-pointer"
-                    />
+                    />}
                   </th>
                   <th
                     scope="col"

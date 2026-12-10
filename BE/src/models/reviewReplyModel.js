@@ -9,7 +9,6 @@ const ReviewRepliesModel = sequelize.define(
       allowNull: false,
     },
     replier_id: {
-      type: DataTypes.BIGINT,
       type: DataTypes.INTEGER,
       allowNull: false,
     },

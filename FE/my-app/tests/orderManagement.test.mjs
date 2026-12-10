@@ -11,12 +11,13 @@ const dom = new JSDOM("<div id='root'></div>", { url: "http://localhost/" });
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
-const vite = await createServer({ server: { middlewareMode: true, hmr: false }, appType: "custom" });
+const vite = await createServer({ server: { middlewareMode: true, ws: false }, appType: "custom" });
 const { useAdminOrders } = await vite.ssrLoadModule("/src/hooks/admin/useAdminOrders.js");
 const { useUserProfile } = await vite.ssrLoadModule("/src/hooks/client/useUserProfile.js");
 const { AuthProvider } = await vite.ssrLoadModule("/src/contexts/authContext.jsx");
 const { default: ProfileOrderCard } = await vite.ssrLoadModule("/src/components/client/userProfile/ProfileOrderCard.jsx");
 const { default: OrderTrackingDrawer } = await vite.ssrLoadModule("/src/components/client/userProfile/OrderTrackingDrawer.jsx");
+const { default: OrderTableRow } = await vite.ssrLoadModule("/src/components/admin/orders/orderTableRow.jsx");
 const root = createRoot(document.getElementById("root"));
 const originalFetch = globalThis.fetch;
 const requests = [];
@@ -35,6 +36,25 @@ async function mount(data = [order(1), order(2)]) {
 }
 afterEach(async () => { await act(async () => root.render(null)); requests.length = 0; });
 after(async () => { await act(async () => root.unmount()); globalThis.fetch = originalFetch; await vite.close(); dom.window.close(); });
+
+test("danh sách cho chuyển đơn sang Đang giao khi server cho phép", async () => {
+  const processingOrder = { ...order(7, "processing"), next_status: "shipping" };
+  const transitions = [];
+  const renderRow = (row) => root.render(React.createElement("table", null,
+    React.createElement("tbody", null, React.createElement(OrderTableRow, {
+      order: row,
+      onQuickAdvance: (selectedOrder) => transitions.push(selectedOrder),
+    })),
+  ));
+  await act(async () => renderRow(processingOrder));
+  const shippingButton = document.querySelector('[aria-label="Chuyển sang: Đang giao hàng"]');
+  assert.ok(shippingButton);
+  await act(async () => shippingButton.click());
+  assert.deepEqual(transitions, [processingOrder]);
+
+  await act(async () => renderRow({ ...processingOrder, next_status: null }));
+  assert.equal(document.querySelector('[aria-label="Chuyển sang: Đang giao hàng"]'), null);
+});
 
 test("đổi trang/filter/Back bỏ chọn, API lỗi giữ tiêu chí và có thể thử lại", async () => {
   await mount();

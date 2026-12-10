@@ -34,12 +34,18 @@ before(async () => {
   await sequelize.sync();
   await require("../src/migrations/addOrderStatusApproval").migrate();
   await require("../src/migrations/addOrderStatusApproval").migrate();
+  await require("../src/migrations/addShipperDelivery").migrate();
+  await require("../src/migrations/addShipperDelivery").migrate();
   await User.bulkCreate([
     { id: 1, name: "Admin", email: "admin@example.test", role: "admin", status: 1 },
-    { id: 2, name: "Staff", email: "staff@example.test", role: "staff", status: 1 },
+    { id: 2, name: "Staff", email: "staff@example.test", role: "staff", can_approve_orders: true, status: 1 },
     { id: 3, name: "Khách", email: "customer@example.test", role: "customer", status: 1 },
     { id: 4, name: "Khách khác", email: "other@example.test", role: "customer", status: 1 },
     { id: 5, name: "Bị khóa", email: "locked@example.test", role: "staff", status: 0 },
+    { id: 6, name: "Shipper A", email: "shipper-a@example.test", role: "shipper", status: 1 },
+    { id: 7, name: "Shipper B", email: "shipper-b@example.test", role: "shipper", status: 1 },
+    { id: 8, name: "Ứng viên Shipper", email: "candidate@example.test", role: "customer", status: 1 },
+    { id: 9, name: "Shipper bị khóa", email: "locked-shipper@example.test", role: "shipper", status: 0 },
   ]);
   await Category.create({ id: 1, name: "Test", slug: "order-test", status: 1 });
   await Brand.create({ id: 1, name: "Test", slug: "order-test", status: 1 });
@@ -54,6 +60,256 @@ after(async () => {
   if (server) await new Promise((resolve) => server.close(resolve));
   await sequelize.close();
   if (connection) { await connection.query(`DROP DATABASE IF EXISTS \`${database}\``); await connection.close(); }
+});
+
+test("Admin cấp và thu hồi quyền duyệt của Staff đang đăng nhập", async () => {
+  const row = await order();
+  const path = "/api/admin/users/2/order-approval";
+  const changePermission = (granted, user = 1) => api(path, {
+    method: "PUT",
+    user,
+    body: { can_approve_orders: granted },
+  });
+
+  assert.equal((await changePermission(true, 2)).status, 403);
+  assert.equal((await changePermission(false)).status, 200);
+  const detail = await api(`/api/admin/orders/${row.id}`, { user: 2 });
+  assert.equal(detail.data.next_status, null);
+  assert.equal(Object.hasOwn(detail.data, "shipper_id"), false);
+  assert.equal((await advance(row, "pending", "confirmed", 2)).status, 403);
+  const bulk = await api("/api/admin/orders/bulk-status", {
+    user: 2,
+    method: "POST",
+    body: { target_status: "confirmed", orders: [{ id: row.id, expected_status: "pending" }] },
+  });
+  assert.equal(bulk.data.updatedCount, 0);
+  assert.equal(bulk.data.results[0].code, "FORBIDDEN");
+  assert.equal((await changePermission(true)).status, 200);
+  assert.equal((await advance(row, "pending", "confirmed", 2)).status, 200);
+});
+
+test("chỉ Admin cấp tài khoản Shipper, tài khoản Shipper dùng API giao hàng", async () => {
+  const lookup = "/api/admin/users/delivery-access?email=candidate%40example.test";
+  const grant = "/api/admin/users/8/shipper";
+  assert.equal((await api(lookup, { user: 2 })).status, 403);
+  assert.equal((await api(lookup)).data.role, "customer");
+  assert.equal((await api(grant, { user: 8, method: "PUT" })).status, 403);
+  assert.equal((await api(grant, { method: "PUT" })).data.role, "shipper");
+  assert.equal((await api("/api/orders", { user: 8, method: "POST", body: {} })).status, 403);
+  assert.equal((await api("/api/orders", { user: 8 })).status, 200);
+  assert.equal((await api("/api/cart", { user: 8 })).status, 403);
+  assert.equal((await api("/api/shipper/orders?scope=available", { user: 8 })).status, 200);
+});
+
+test("gợi ý điểm giao từ địa chỉ tự do và giới hạn lựa chọn theo đơn", async (t) => {
+  const address = "AEON Tân An gần quốc lộ";
+  const orderToDeliver = await order({ address, order_status: "shipping" });
+  const noAddress = await order({ address: "", order_status: "shipping" });
+  const endpoint = `/api/shipper/orders/${orderToDeliver.id}`;
+  const originalFetch = globalThis.fetch;
+  const previousKey = process.env.VIETMAP_API_KEY;
+  t.after(() => {
+    if (previousKey === undefined) delete process.env.VIETMAP_API_KEY;
+    else process.env.VIETMAP_API_KEY = previousKey;
+  });
+  delete process.env.VIETMAP_API_KEY;
+  assert.equal((await api(`${endpoint}/destination`, { user: 6 })).status, 503);
+  process.env.VIETMAP_API_KEY = "fixture-key";
+
+  const longRefId = `vm:ADDRESS:${"A".repeat(600)}`;
+  const matches = [
+    { ref_id: "vm:ADDRESS:fixture", name: "Aeon Tân An Tuyến Tránh Quốc Lộ 1", address: "Phường Long An, Tỉnh Tây Ninh" },
+    { ref_id: longRefId, name: "Galaxy Cinema Æon Tân An", address: "Phường Long An, Tỉnh Tây Ninh" },
+    { ref_id: "vm:ADDRESS:third", name: "Địa điểm thứ ba", address: "Tây Ninh" },
+    { ref_id: "vm:ADDRESS:fourth", name: "Địa điểm thứ tư", address: "Tây Ninh" },
+  ];
+  const fallbackMatch = { ref_id: "geocode:fallback", name: "35 Quốc Lộ 1a", address: "Phường Thới An, Quận 12, TP.HCM" };
+  const candidates = matches.slice(0, 3).map(({ ref_id: id, name, address }) => ({ id, name, address }));
+  const place = { name: "Aeon Tân An Tuyến Tránh Quốc Lộ 1", lat: 10.5507, lng: 106.3975 };
+  const otherPlace = { lat: 10.5505, lng: 106.3975 };
+  const requests = [];
+  let autocomplete = [null, { ref_id: `vm:ADDRESS:${"Z".repeat(1025)}`, name: "Quá dài", address: "Tây Ninh" }, matches[0], matches[0], ...matches.slice(1)];
+  let search = [];
+  let location = place;
+  let upstreamStatus = 200;
+  let timedOut = false;
+  let claimDuringLookup;
+  t.mock.method(globalThis, "fetch", async (input, options) => {
+    const url = new URL(input);
+    if (url.origin === baseUrl) return originalFetch(input, options);
+    assert.equal(url.origin, "https://maps.vietmap.vn");
+    requests.push(url);
+    if (timedOut) throw new DOMException("Timeout", "TimeoutError");
+    if (upstreamStatus !== 200) return new Response(null, { status: upstreamStatus });
+    if (url.pathname === "/api/autocomplete/v4") return Response.json(autocomplete);
+    if (url.pathname === "/api/search/v4") return Response.json(search);
+    assert.equal(url.pathname, "/api/place/v4");
+    if (claimDuringLookup) await claimDuringLookup();
+    return Response.json(url.searchParams.get("refid") === matches[1].ref_id ? otherPlace : location);
+  });
+
+  assert.equal((await fetch(`${baseUrl}${endpoint}/destination`)).status, 401);
+  assert.equal((await api(`${endpoint}/destination`, { user: 3 })).status, 403);
+  assert.equal((await api("/api/shipper/orders/invalid/destination", { user: 6 })).status, 400);
+  assert.equal((await api(`${endpoint}/destination?candidate=x&candidate=y`, { user: 6 })).status, 400);
+  assert.equal((await api(`${endpoint}/destination?candidate=${"a".repeat(1025)}`, { user: 6 })).status, 400);
+  const noResults = { destination: null, candidates: [], selectedCandidate: null };
+  assert.deepEqual((await api(`/api/shipper/orders/${noAddress.id}/destination`, { user: 6 })).data, noResults);
+  assert.equal(requests.length, 0);
+
+  const response = await fetch(`${baseUrl}${endpoint}/destination`, { headers: { Cookie: cookie(6) } });
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  const expected = {
+    destination: { latitude: place.lat, longitude: place.lng }, candidates, selectedCandidate: candidates[0].id,
+  };
+  assert.deepEqual((await response.json()).data, expected);
+  assert.equal(requests[0].pathname, "/api/autocomplete/v4");
+  assert.deepEqual(Object.fromEntries(requests[0].searchParams), {
+    apikey: "fixture-key", text: address, display_type: "3",
+  });
+  assert.equal(requests[1].pathname, "/api/place/v4");
+  assert.deepEqual(Object.fromEntries(requests[1].searchParams), { apikey: "fixture-key", refid: "vm:ADDRESS:fixture" });
+
+  const lookup = () => api(`${endpoint}/destination`, { user: 6 });
+  const pick = (id) => api(`${endpoint}/destination?${new URLSearchParams({ candidate: id })}`, { user: 6 });
+  assert.deepEqual((await pick(candidates[1].id)).data, {
+    destination: { latitude: otherPlace.lat, longitude: otherPlace.lng }, candidates, selectedCandidate: candidates[1].id,
+  });
+  const beforeInvalid = requests.length;
+  assert.equal((await pick(matches[3].ref_id)).code, "MAP_CANDIDATE_UNAVAILABLE");
+  assert.equal(requests.length, beforeInvalid + 1);
+  assert.equal(requests.at(-1).pathname, "/api/autocomplete/v4");
+  const shortAddress = "84/1 Quốc lộ 1";
+  const shortOrder = await order({ address: shortAddress, order_status: "shipping" });
+  assert.deepEqual((await api(`/api/shipper/orders/${shortOrder.id}/destination`, { user: 6 })).data, expected);
+  assert.equal(requests.at(-2).pathname, "/api/autocomplete/v4");
+  assert.equal(requests.at(-2).searchParams.get("text"), shortAddress);
+
+  autocomplete = [];
+  search = [fallbackMatch];
+  assert.deepEqual((await lookup()).data, {
+    destination: { latitude: place.lat, longitude: place.lng },
+    candidates: [{ id: fallbackMatch.ref_id, name: fallbackMatch.name, address: fallbackMatch.address }],
+    selectedCandidate: fallbackMatch.ref_id,
+  });
+  assert.equal(requests.at(-3).pathname, "/api/autocomplete/v4");
+  assert.equal(requests.at(-2).pathname, "/api/search/v4");
+  assert.equal(requests.at(-1).pathname, "/api/place/v4");
+  search = [];
+  assert.deepEqual((await lookup()).data, noResults);
+
+  autocomplete = { invalid: true };
+  const beforeInvalidBody = requests.length;
+  assert.equal((await lookup()).status, 502);
+  assert.equal(requests.length, beforeInvalidBody + 1);
+  autocomplete = matches;
+  location = { ...place, lng: 181 };
+  assert.equal((await lookup()).status, 502);
+  location = place;
+  upstreamStatus = 423;
+  const beforeLimit = requests.length;
+  assert.equal((await lookup()).status, 429);
+  assert.equal(requests.length, beforeLimit + 1);
+  upstreamStatus = 200;
+  timedOut = true;
+  const beforeTimeout = requests.length;
+  assert.equal((await lookup()).status, 504);
+  assert.equal(requests.length, beforeTimeout + 1);
+  timedOut = false;
+
+  claimDuringLookup = async () => {
+    assert.equal((await api(`${endpoint}/claim`, { user: 7, method: "PUT" })).status, 200);
+  };
+  assert.equal((await lookup()).status, 404);
+  claimDuringLookup = null;
+  const lastLookup = requests.length;
+  assert.equal((await lookup()).status, 404);
+  assert.equal(requests.length, lastLookup);
+  assert.deepEqual((await api(`${endpoint}/destination`, { user: 7 })).data, expected);
+  await orderToDeliver.update({ order_status: "completed" });
+  assert.equal((await api(`${endpoint}/destination`, { user: 7 })).status, 404);
+});
+
+test("hai Shipper tranh cùng đơn, chỉ người nhận xem được điện thoại và xác nhận COD", async (t) => {
+  const row = await order({ order_status: "shipping" });
+  const apiOrders = "/api/shipper/orders";
+  const list = (scope, user) => api(`${apiOrders}?scope=${scope}`, { user });
+  const claim = (user) => api(`${apiOrders}/${row.id}/claim`, { user, method: "PUT" });
+  const finish = (user, body) => api(`${apiOrders}/${row.id}/result`, { user, body, method: "PATCH" });
+
+  assert.equal((await list("available", 1)).status, 403);
+  assert.equal((await list("available", 9)).code, "ACCOUNT_LOCKED");
+  const before = (await list("available", 6)).data.orders.find(({ id }) => id === row.id);
+  assert.equal(before.address, "Địa chỉ test");
+  assert.equal(Object.hasOwn(before, "receiver_phone"), false);
+
+  const originalCreate = History.create.bind(History);
+  const guard = t.mock.method(History, "create", async (values, options) => {
+    if (values.to_status === "awaiting_receipt") throw new Error("Injected write failure");
+    return originalCreate(values, options);
+  });
+  assert.equal((await claim(6)).status, 500);
+  assert.equal((await row.reload()).order_status, "shipping");
+  assert.equal(row.shipper_id, null);
+  guard.mock.restore();
+
+  const outcomes = await Promise.all([claim(6), claim(7)]);
+  assert.deepEqual(outcomes.map(({ status }) => status).sort(), [200, 409]);
+  const [owner, other] = outcomes[0].status === 200 ? [6, 7] : [7, 6];
+  assert.equal((await row.reload()).shipper_id, owner);
+  assert.equal((await claim(owner)).status, 200);
+  assert.equal((await list("mine", owner)).data.orders.find(({ id }) => id === row.id).receiver_phone, "0901234567");
+  assert.equal((await list("mine", other)).data.orders.some(({ id }) => id === row.id), false);
+  assert.equal((await list("available", other)).data.orders.some(({ id }) => id === row.id), false);
+  assert.equal((await finish(other, { target_status: "completed", cod_collected: true })).status, 404);
+  for (const user of [1, 2, 3]) {
+    assert.equal((await finish(user, { target_status: "completed", cod_collected: true })).status, 403);
+  }
+  assert.equal((await finish(9, { target_status: "completed", cod_collected: true })).code, "ACCOUNT_LOCKED");
+  assert.equal((await finish(owner, { target_status: "completed", cod_collected: "true" })).status, 400);
+  assert.equal((await finish(owner, { target_status: "completed" })).code, "COD_REQUIRED");
+  await row.update({ total_amount: null });
+  assert.equal((await finish(owner, { target_status: "completed", cod_collected: true })).code, "NEEDS_REVIEW");
+  await row.update({ total_amount: 100 });
+
+  const failHistory = t.mock.method(History, "create", async (values, options) => {
+    if (values.to_status === "completed") throw new Error("Injected write failure");
+    return originalCreate(values, options);
+  });
+  assert.equal((await finish(owner, { target_status: "completed", cod_collected: true })).status, 500);
+  assert.equal((await row.reload()).order_status, "awaiting_receipt");
+  assert.equal(row.payment_status, "pending");
+  failHistory.mock.restore();
+
+  const complete = () => finish(owner, { target_status: "completed", cod_collected: true });
+  assert.deepEqual((await Promise.all([complete(), complete()])).map(({ status }) => status).sort(), [200, 409]);
+  assert.equal((await row.reload()).order_status, "completed");
+  assert.equal(row.payment_status, "paid");
+  assert.equal(await History.count({ where: { order_id: row.id } }), 2);
+});
+
+test("ghi thất bại cuối cùng kèm lý do, giữ trạng thái thanh toán và tồn kho", async () => {
+  const row = await order({ order_status: "shipping", payment_method: "vnpay", payment_status: "paid" });
+  const prepaid = await order({ order_status: "shipping", payment_method: "momo", payment_status: "paid" });
+  const stock = (await variant.reload()).stock;
+  const endpoint = `/api/shipper/orders/${row.id}`;
+  assert.equal((await api(`${endpoint}/claim`, { user: 6, method: "PUT" })).status, 200);
+  const finish = (reason) => api(`${endpoint}/result`, { user: 6, method: "PATCH", body: { target_status: "delivery_failed", reason } });
+  assert.equal((await finish("   ")).status, 400);
+  assert.equal((await row.reload()).order_status, "awaiting_receipt");
+  assert.equal(row.shipper_id, 6);
+  assert.equal((await finish("  Khách từ chối nhận hàng  ")).status, 200);
+  assert.equal((await row.reload()).order_status, "delivery_failed");
+  assert.equal(row.payment_status, "paid");
+  assert.equal((await variant.reload()).stock, stock);
+  const history = await History.findOne({ where: { order_id: row.id, to_status: "delivery_failed" } });
+  assert.equal(history.reason, "Khách từ chối nhận hàng");
+  assert.equal((await api("/api/admin/orders?status=delivery_failed")).data.some(({ id }) => id === row.id), true);
+
+  assert.equal((await api(`/api/shipper/orders/${prepaid.id}/claim`, { user: 6, method: "PUT" })).status, 200);
+  const success = await api(`/api/shipper/orders/${prepaid.id}/result`, { user: 6, method: "PATCH", body: { target_status: "completed" } });
+  assert.equal(success.data.payment_status, "paid");
 });
 
 test("Admin/Staff tiến tuần tự đến Shipping, không completed, không tự paid/trừ kho", async () => {

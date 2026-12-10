@@ -4,7 +4,7 @@ import {
   MapPinIcon,
   ChatBubbleLeftRightIcon,
   BriefcaseIcon,
-} from "./contactIcons";
+} from "./ContactIcons";
 
 export default function ContactInfoCards() {
   const cards = [

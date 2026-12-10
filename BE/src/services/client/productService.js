@@ -22,13 +22,7 @@ const VARIANT_INCLUDE = {
 
 const { getProductPage: getAllProducts } = require("./productSearchService");
 
-/**
- * getAllProductFeatures — Hỗ trợ pagination
- * @param {Object} options
- * @param {number} [options.page=1]
- * @param {number} [options.limit=10]
- */
-const getAllProductFeatures = async ({ page = 1, limit = 10 } = {}) => {
+const getProductFeed = async (sortColumn, { page = 1, limit = 10 } = {}) => {
   const offset = (Math.max(1, page) - 1) * limit;
   const { count, rows } = await Product.findAndCountAll({
     include: [
@@ -42,7 +36,7 @@ const getAllProductFeatures = async ({ page = 1, limit = 10 } = {}) => {
         as: "images",
       },
     ],
-    order: [["created_at", "DESC"]],
+    order: [[sortColumn, "DESC"]],
     limit,
     offset,
     distinct: true,
@@ -50,61 +44,9 @@ const getAllProductFeatures = async ({ page = 1, limit = 10 } = {}) => {
   return { data: transformProducts(rows), total: count, page, limit };
 };
 
-/**
- * getAllProductPopular — Hỗ trợ pagination
- * @param {Object} options
- * @param {number} [options.page=1]
- * @param {number} [options.limit=10]
- */
-const getAllProductPopular = async ({ page = 1, limit = 10 } = {}) => {
-  const offset = (Math.max(1, page) - 1) * limit;
-  const { count, rows } = await Product.findAndCountAll({
-    include: [
-      {
-        model: Brand,
-        as: "brand",
-      },
-      VARIANT_INCLUDE,
-      {
-        model: ProductImage,
-        as: "images",
-      },
-    ],
-    order: [["sold_count", "DESC"]],
-    limit,
-    offset,
-    distinct: true,
-  });
-  return { data: transformProducts(rows), total: count, page, limit };
-};
-
-/**
- * getAllProductNewArrival — Hỗ trợ pagination
- * @param {Object} options
- * @param {number} [options.page=1]
- * @param {number} [options.limit=10]
- */
-const getAllProductNewArrival = async ({ page = 1, limit = 10 } = {}) => {
-  const offset = (Math.max(1, page) - 1) * limit;
-  const { count, rows } = await Product.findAndCountAll({
-    include: [
-      {
-        model: Brand,
-        as: "brand",
-      },
-      VARIANT_INCLUDE,
-      {
-        model: ProductImage,
-        as: "images",
-      },
-    ],
-    order: [["created_at", "DESC"]],
-    limit,
-    offset,
-    distinct: true,
-  });
-  return { data: transformProducts(rows), total: count, page, limit };
-};
+const getAllProductFeatures = (options) => getProductFeed("created_at", options);
+const getAllProductPopular = (options) => getProductFeed("sold_count", options);
+const getAllProductNewArrival = (options) => getProductFeed("created_at", options);
 
 const getProductById = async (id) => {
   const product = await Product.findByPk(id, {

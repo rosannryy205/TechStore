@@ -1,4 +1,4 @@
-import AttributeTableRow from "./attributeTableRow";
+import AttributeTableRow from "./AttributeTableRow";
 
 export default function AttributeTable({ attributes = [] }) {
   return (

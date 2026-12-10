@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { SF_DISPLAY, SF_TEXT } from "@/constants/typography";
-import ProductCard from "./productCard";
+import ProductCard from "./ProductCard";
 
 export default function ProductGridSection({
   toneBg = "#FFFFFF",

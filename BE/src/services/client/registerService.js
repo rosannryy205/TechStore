@@ -1,3 +1,4 @@
+const { randomInt } = require("node:crypto");
 const bcrypt = require("bcrypt");
 const { Op } = require("sequelize");
 
@@ -16,9 +17,7 @@ const randomDigits10 = () => {
 };
 
 const randomOtp6 = () => {
-  const max = 10 ** 6;
-  const n = Math.floor(Math.random() * max);
-  return String(n).padStart(6, "0");
+  return String(randomInt(0, 1_000_000)).padStart(6, "0");
 };
 
 const normalizeEmail = (email) =>

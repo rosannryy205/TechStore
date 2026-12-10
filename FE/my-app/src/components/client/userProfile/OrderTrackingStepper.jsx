@@ -37,7 +37,14 @@ const TRACKING_STEPS = [
     key: "shipping",
     label: "Đang giao hàng",
     shortLabel: "Vận chuyển",
-    desc: "Kiện hàng đã bàn giao cho đối tác vận chuyển chuyên dụng",
+    desc: "Đơn hàng đã sẵn sàng để Shipper nhận giao",
+    icon: TruckIcon,
+  },
+  {
+    key: "awaiting_receipt",
+    label: "Chờ nhận hàng",
+    shortLabel: "Chờ nhận",
+    desc: "Shipper đã nhận đơn và đang giao đến bạn",
     icon: TruckIcon,
   },
   {
@@ -51,6 +58,16 @@ const TRACKING_STEPS = [
 
 export default function OrderTrackingStepper({ order, variant = "mini" }) {
   if (!order) return null;
+
+  if (order.order_status === "delivery_failed") {
+    return (
+      <p className="flex flex-wrap items-center gap-2 rounded-xl bg-rose-50 p-3 text-sm text-rose-700">
+        <XMarkIcon aria-hidden="true" className="size-4 shrink-0" />
+        Giao thất bại
+        {order.status_changed_at && <span className="text-xs">{formatDateVi(order.status_changed_at)}</span>}
+      </p>
+    );
+  }
 
   if (!ORDER_STATUS_FLOW.includes(order.order_status) && order.order_status !== "cancelled") {
     return <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">Cần kiểm tra trạng thái đơn hàng.</p>;

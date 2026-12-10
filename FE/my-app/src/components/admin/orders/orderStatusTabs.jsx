@@ -6,7 +6,9 @@ const TABS = [
   { key: "confirmed", label: ORDER_STATUS_MAP.confirmed.label },
   { key: "processing", label: ORDER_STATUS_MAP.processing.label },
   { key: "shipping", label: ORDER_STATUS_MAP.shipping.label },
+  { key: "awaiting_receipt", label: ORDER_STATUS_MAP.awaiting_receipt.label },
   { key: "completed", label: ORDER_STATUS_MAP.completed.label },
+  { key: "delivery_failed", label: ORDER_STATUS_MAP.delivery_failed.label },
   { key: "cancelled", label: ORDER_STATUS_MAP.cancelled.label },
 ];
 
