@@ -33,9 +33,14 @@ const userModel = sequelize.define(
       allowNull: true,
     },
     role: {
-      type: DataTypes.ENUM("admin", "staff", "customer"),
+      type: DataTypes.ENUM("admin", "staff", "customer", "shipper"),
       allowNull: false,
       defaultValue: "customer",
+    },
+    can_approve_orders: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false,
     },
     status: {
       type: DataTypes.TINYINT,

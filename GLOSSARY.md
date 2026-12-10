@@ -49,19 +49,30 @@ Giỏ hàng trực tuyến lưu trữ trên hệ thống, gắn liền với tà
 _Avoid_: Bag, Shopping basket
 
 **Order**:
-Đơn đặt hàng được tạo sau khi khách hàng xác nhận giỏ hàng và thông tin thanh toán, tiến tuần tự qua Pending -> Confirmed -> Processing -> Shipping -> Completed, không bỏ bước hoặc quay lùi; Completed và Cancelled là trạng thái kết thúc. Admin và Staff có cùng quyền chuyển trạng thái đến Shipping, Shipper phụ trách các bước tiếp theo; quyền hủy trước Shipping tùy vai trò và điều kiện thanh toán, bắt buộc có lý do khi Admin/Staff hủy.
+Đơn đặt hàng được tạo sau khi khách hàng xác nhận giỏ hàng và thông tin thanh toán. Luồng giao thành công đi tuần tự qua Pending → Confirmed → Processing → Shipping → Chờ nhận hàng → Completed. Admin và Staff có quyền duyệt xử lý đến Shipping. Shipper phụ trách các bước tiếp theo.
+
+Completed, Giao thất bại và Cancelled là trạng thái kết thúc. Quyền hủy trước Shipping tùy vai trò và điều kiện thanh toán, bắt buộc có lý do khi Admin/Staff hủy.
 _Avoid_: Purchase, Transaction, Checkout session
 
 **Shipper**:
-Vai trò phụ trách giao hàng và xác nhận kết quả giao của Order từ trạng thái Shipping trở đi.
+Vai trò do Admin cấp, phụ trách nhận Order từ trạng thái Shipping và xác nhận kết quả giao hàng.
 _Avoid_: Admin giao hàng, Staff giao hàng
+
+**Delivery Claim** (Nhận đơn):
+Thao tác Shipper tự nhận trách nhiệm giao một Order ở trạng thái Đang giao. Thao tác chuyển Order sang Chờ nhận hàng và xác định Shipper phụ trách.
+
+**Chờ nhận hàng**:
+Trạng thái của Order đã có Shipper nhận giao và đang chờ hoàn tất việc giao hàng.
+
+**Giao thất bại**:
+Kết quả kết thúc việc giao một Order khi Shipper phụ trách xác nhận không thể giao và cung cấp lý do. Order còn dự kiến giao lại vẫn ở trạng thái Chờ nhận hàng.
 
 **Order Item**:
 Hàng mục sản phẩm cụ thể nằm trong một Order, lưu vết cố định thông tin tại thời điểm mua gồm Variant được chọn, đơn giá chốt, số lượng và thành tiền.
 _Avoid_: Order product, Order line, Bought item
 
 **Order Status Approval**:
-Thao tác người có quyền trực tiếp chuyển trạng thái của một Order theo quy tắc nghiệp vụ áp dụng, không qua một người đề xuất và một người phê duyệt riêng biệt.
+Thao tác người có quyền trực tiếp chuyển trạng thái của một Order theo quy tắc nghiệp vụ áp dụng. Admin có quyền duyệt đến Shipping và có thể cấp quyền này cho từng tài khoản Staff.
 _Avoid_: Two-step approval, Approval request
 
 **Cancellation Reason**:

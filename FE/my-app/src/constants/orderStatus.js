@@ -31,6 +31,14 @@ export const ORDER_STATUS_MAP = {
     border: "border-[#bae6fd]",
     dot: "bg-[#0284c7]",
   },
+  awaiting_receipt: {
+    label: "Chờ nhận hàng",
+    labelEn: "Awaiting receipt",
+    color: "text-[#0066cc]",
+    bg: "bg-[#e8f4ff]",
+    border: "border-[#b3d8ff]",
+    dot: "bg-[#0066cc]",
+  },
   completed: {
     label: "Đã giao thành công",
     labelEn: "Completed",
@@ -38,6 +46,14 @@ export const ORDER_STATUS_MAP = {
     bg: "bg-[#e8f8ee]",
     border: "border-[#b7ebc6]",
     dot: "bg-[#1d8a3d]",
+  },
+  delivery_failed: {
+    label: "Giao thất bại",
+    labelEn: "Delivery failed",
+    color: "text-[#e30000]",
+    bg: "bg-[#fff0f0]",
+    border: "border-[#ffccc7]",
+    dot: "bg-[#e30000]",
   },
   cancelled: {
     label: "Đã hủy đơn",
@@ -102,6 +118,7 @@ export const ORDER_STATUS_FLOW = [
   "confirmed",
   "processing",
   "shipping",
+  "awaiting_receipt",
   "completed",
 ];
 

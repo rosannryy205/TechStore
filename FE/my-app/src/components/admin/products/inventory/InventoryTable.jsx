@@ -1,4 +1,4 @@
-import { InventoryTableRow } from "./inventoryTableRow";
+import { InventoryTableRow } from "./InventoryTableRow";
 
 export function InventoryTable({ items, loading, onUpdateStock }) {
   return (

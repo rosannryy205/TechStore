@@ -11,7 +11,7 @@ globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const vite = await createServer({
-  server: { middlewareMode: true },
+  server: { middlewareMode: true, ws: false },
   appType: "custom",
 });
 const { useProductSearch } = await vite.ssrLoadModule(

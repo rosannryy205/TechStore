@@ -7,7 +7,7 @@ const rateLimit = require("express-rate-limit");
  * - message: lỗi rõ ràng
  */
 const loginLimiter = rateLimit({
-  windowMs: Number(process.env.LOGIN_RATE_LIMIT_WINDOW_MS) || 15 * 60 * 1000, // 15 phút
+  // windowMs: Number(process.env.LOGIN_RATE_LIMIT_WINDOW_MS) || 15 * 60 * 1000, // 15 phút
   max: Number(process.env.LOGIN_RATE_LIMIT_MAX) || 5,
   message: {
     success: false,

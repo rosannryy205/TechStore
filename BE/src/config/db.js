@@ -17,8 +17,8 @@ const connectDB =  async () => {
     try{
         await sequelize.authenticate();
         console.log('Kết nối đến cơ sở dữ liệu thành công!');
-        // sync() giúp tự động tạo bảng trong MySQL dựa trên các model đã định nghĩa
-        await sequelize.sync({ alter: true }); // alter: true sẽ tự động cập nhật bảng nếu có sự thay đổi trong model
+        // Dùng migration để cập nhật cấu trúc bảng đã tồn tại.
+        await sequelize.sync();
         console.log('Đồng bộ hóa cơ sở dữ liệu thành công!');
     } catch (error) {
         console.error('Error connecting to the database:', error);

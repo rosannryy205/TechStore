@@ -2,6 +2,7 @@ const express = require("express");
 const router = express.Router();
 
 const requireAuth = require("../../middleware/requireAuth");
+const requireShoppingAccount = require("../../middleware/requireShoppingAccount");
 const {
   addCartItemController,
   getCartController,
@@ -15,42 +16,44 @@ const {
   handleValidationErrors,
 } = require("../../validators/cartValidators");
 
+const requireCartAccess = [requireAuth, requireShoppingAccount];
+
 // Auth routes for Cart
 router.post(
   "/items",
-  requireAuth,
+  requireCartAccess,
   addToCartRules(),
   handleValidationErrors,
   addCartItemController,
 );
 router.put(
   "/items",
-  requireAuth,
+  requireCartAccess,
   updateCartRules(),
   handleValidationErrors,
   updateCartItemController,
 );
 router.put(
   "/items/:variantId",
-  requireAuth,
+  requireCartAccess,
   updateCartRules(),
   handleValidationErrors,
   updateCartItemController,
 );
 router.delete(
   "/items",
-  requireAuth,
+  requireCartAccess,
   removeCartRules(),
   handleValidationErrors,
   removeCartItemController,
 );
 router.delete(
   "/items/:variantId",
-  requireAuth,
+  requireCartAccess,
   removeCartRules(),
   handleValidationErrors,
   removeCartItemController,
 );
-router.get("/", requireAuth, getCartController);
+router.get("/", requireCartAccess, getCartController);
 
 module.exports = router;

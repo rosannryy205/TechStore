@@ -1,6 +1,6 @@
-import ProfileDashboardTab from "./profileDashboardTab";
-import ProfileOrdersTab from "./profileOrdersTab";
-import ProfileSettingsTab from "./profileSettingsTab";
+import ProfileDashboardTab from "./ProfileDashboardTab";
+import ProfileOrdersTab from "./ProfileOrdersTab";
+import ProfileSettingsTab from "./ProfileSettingsTab";
 
 export default function ProfileContent({
   activeTab,

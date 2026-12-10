@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useAuthModal } from "../contexts/authModalContext";
 import { useAuth } from "../contexts/authContext";
 import { useNavigate } from "react-router-dom";
-import InlineAlert from "../components/inlineAlert";
+import InlineAlert from "../components/InlineAlert";
 
 const SF_DISPLAY = "SF Pro Display, system-ui, -apple-system, sans-serif";
 const SF_TEXT = "SF Pro Text, system-ui, -apple-system, sans-serif";
@@ -47,10 +47,11 @@ export default function Login() {
       // 2) refresh user từ /me để cập nhật Header + user_profile
       await refreshMe();
 
-      // 3) điều hướng theo role: admin/staff sang dashboard, customer về Home
       const role = payload?.data?.user?.role;
       if (role === "admin" || role === "staff") {
         navigate("/admin/dashboard");
+      } else if (role === "shipper") {
+        navigate("/shipper");
       } else {
         navigate("/");
       }

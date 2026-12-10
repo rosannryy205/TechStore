@@ -62,6 +62,11 @@ app.use("/api/cart", cartRoutes);
 // Định nghĩa route cho đơn hàng
 app.use("/api/orders", orderRoutes);
 app.use("/api/admin/orders", require("./routes/admin/orderRoutes"));
+app.use("/api/admin/users", require("./routes/admin/deliveryAccessRoutes"));
+app.use("/api/shipper/orders", require("./routes/client/shipperOrderRoutes"));
+if (process.env.NODE_ENV === "development") {
+  app.use("/api/admin/shipper-preview", require("./routes/admin/shipperPreviewRoutes"));
+}
 
 // Định nghĩa route cho đánh giá sản phẩm (comment)
 app.use("/api/reviews", reviewRoutes);

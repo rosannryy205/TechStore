@@ -116,7 +116,7 @@ export function useAdminOrders() {
     const order = selectedOrder?.id === id ? selectedOrder : result.data.find((item) => item.id === id);
     if (order) return mutate(() => adminOrderService.updateStatus(id, order.order_status, target), "Đã cập nhật trạng thái đơn hàng.");
   };
-  const handleQuickAdvance = (order) => order.next_status && mutate(() => adminOrderService.updateStatus(order.id, order.order_status, order.next_status), "Đã xác nhận đơn hàng.");
+  const handleQuickAdvance = (order) => order.next_status && mutate(() => adminOrderService.updateStatus(order.id, order.order_status, order.next_status), "Đã cập nhật trạng thái đơn hàng.");
   const handleConfirmCancel = async (reason) => {
     if (!selectedOrder) return;
     if (!cancelRequest.current || cancelRequest.current.reason !== reason) cancelRequest.current = { reason, request_id: crypto.randomUUID(), expected_status: selectedOrder.order_status };
@@ -141,6 +141,7 @@ export function useAdminOrders() {
 
   return {
     orders: result.data, loading, error, refreshOrders, detailLoading, detailError, busy, bulkResult,
+    canApproveOrders: result.can_approve_orders === true,
     totalOrders: result.total, currentPage: result.page, totalPages: result.totalPages, countsByStatus: result.countsByStatus,
     activeStatus, searchTerm: filters.search, paymentMethod: filters.paymentMethod, paymentStatus: filters.paymentStatus, dateRange: filters.dateRange, sortBy: filters.sortBy,
     selectedOrderIds, selectedOrder, isDrawerOpen, isCancelModalOpen, isPrintModalOpen, printOrder, notification,

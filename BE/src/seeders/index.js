@@ -75,7 +75,7 @@ async function runSeeder() {
   try {
     // 0. Xác thực kết nối DB và sync bảng
     await sequelize.authenticate();
-    await sequelize.sync({ alter: true });
+    await sequelize.sync();
 
     if (isFresh) {
       await clearExistingData();
@@ -198,7 +198,7 @@ async function runSeeder() {
       // Seed Variants
       const createdVariants = [];
       for (const v of p.variants) {
-        const [variant, vCreated] = await ProductVariant.findOrCreate({
+        const [variant] = await ProductVariant.findOrCreate({
           where: { sku: v.sku },
           defaults: {
             product_id: product.id,

@@ -156,8 +156,14 @@ module.exports = { getOrders, getOrderDetail };
 - Page điều phối hook và component; UI con nhận dữ liệu/callback qua props. Logic gọi API/biến đổi nghiệp vụ đặt ở hook/service phù hợp, tránh fetch trùng lặp.
 - Custom hook đặt theo nhóm hiện có `src/hooks/client/` hoặc `src/hooks/admin/`, trả object với key rõ nghĩa. Chỉ dùng `useMemo`/`useCallback` khi có lý do về hiệu năng hoặc ổn định tham chiếu/dependencies.
 - API service đặt trong `src/services/api/client/` hoặc `admin/`, tái sử dụng `src/services/api/httpClient.js` và contract `status`/`payload`, credentials, JSON hiện có. Không tự tạo wrapper HTTP thứ hai.
-- UI phải tuân thủ `FE/my-app/DESIGN.md` nếu có, ưu tiên Tailwind utility classes, responsive mobile/tablet/desktop, tuân thủ `FE/my-app/eslint.config.js`. Chỉ thêm CSS riêng khi utility không đáp ứng hợp lý; không tự tắt ESLint để qua kiểm tra.
+- UI ưu tiên Tailwind utility classes và tuân thủ `FE/my-app/eslint.config.js`. Chỉ thêm CSS riêng khi utility không đáp ứng hợp lý.
 - Với effect bất đồng bộ, ngăn response cũ ghi đè state sau unmount/thay đổi điều kiện bằng cleanup, abort hoặc ignore-result theo pattern hiện có. Phân biệt hủy chủ động với lỗi thật.
+
+#### Tuân thủ quy chuẩn thiết kế
+
+1. **Trước khi thiết kế, sửa hoặc review UI**, đọc [`DESIGN.md` tại root](./DESIGN.md) và các component cùng nhóm. Xác định token, trạng thái và breakpoint cần áp dụng trước khi chỉnh source. Nếu tài liệu UI theo phạm vi có quy tắc xung đột, nêu hai quy tắc và chốt phần xung đột theo Mục 1.1.
+2. **Khi triển khai**, dùng token của `DESIGN.md` cho màu, typography, khoảng cách, bo góc, viền và trạng thái tương tác. Tái sử dụng token/component đã có nếu khớp. Giữ trạng thái chọn, focus, đang tải, rỗng và lỗi dễ nhận biết. Kiểm đủ vùng chạm và khả năng dùng bàn phím.
+3. **Trước khi bàn giao**, mở giao diện đã chạy trên mobile, tablet và desktop. Đối chiếu theo `DESIGN.md` và kiểm thao tác chính, tràn ngang, cuộn, focus và vùng chạm. Ghi kích thước đã kiểm tra, sai khác được duyệt và giới hạn kiểm chứng vào Code Review Guide.
 
 ### 3.7. Comment, lỗi, bảo mật
 

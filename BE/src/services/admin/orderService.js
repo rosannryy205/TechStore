@@ -10,12 +10,12 @@ const itemInclude = { model: OrderItem, as: "items", include: [{
   ],
 }] };
 
-async function serializeOrders(rows) {
+async function serializeOrders(rows, canApprove) {
   const orders = rows.map((row) => row.get({ plain: true }));
   const productIds = [...new Set(orders.flatMap((order) => order.items.map((item) => item.variant?.product_id).filter(Boolean)))];
   const images = productIds.length ? await ProductImage.findAll({ where: { product_id: { [Op.in]: productIds } }, order: [["sort_order", "ASC"], ["id", "ASC"]], raw: true }) : [];
-  return orders.map((order) => ({
-    ...order, order_code: order.order_code || `TS-${order.id}`, ...allowedActions(order),
+  return orders.map(({ shipper_id, ...order }) => ({
+    ...order, order_code: order.order_code || `TS-${order.id}`, ...allowedActions(order, canApprove),
     items: order.items.map((item) => ({
       id: item.id, product_variant_id: item.product_variant_id, quantity: item.quantity, price: item.price, total: item.total,
       product_name: item.variant?.product?.name || "Sản phẩm không còn tồn tại", sku: item.variant?.sku || "—",
@@ -25,7 +25,7 @@ async function serializeOrders(rows) {
   }));
 }
 
-async function getOrders(filters = {}) {
+async function getOrders(filters = {}, canApprove) {
   const where = {};
   if (filters.status && filters.status !== "all") where.order_status = filters.status;
   if (filters.paymentMethod && filters.paymentMethod !== "all") where.payment_method = filters.paymentMethod;
@@ -58,13 +58,13 @@ async function getOrders(filters = {}) {
     countsByStatus.all += Number(group.count);
     if (STATUSES.includes(group.order_status)) countsByStatus[group.order_status] = Number(group.count);
   }
-  return { data: await serializeOrders(rows), total, page, limit, totalPages, countsByStatus };
+  return { data: await serializeOrders(rows, canApprove), total, page, limit, totalPages, countsByStatus };
 }
 
-async function getOrder(id) {
+async function getOrder(id, canApprove) {
   const row = await Order.findByPk(id, { include: [itemInclude] });
   if (!row) throw problem("Không tìm thấy đơn hàng.", 404, "NOT_FOUND");
-  const [order] = await serializeOrders([row]);
+  const [order] = await serializeOrders([row], canApprove);
   order.status_history = await OrderStatusHistory.findAll({ where: { order_id: id }, include: [{ model: User, as: "actor", attributes: ["id", "name", "role"] }], order: [["id", "ASC"]] });
   order.email_notifications = await OrderEmailOutbox.findAll({ where: { order_id: id }, attributes: ["id", "payload", "status", "attempts", "last_error", "created_at", "updated_at"], order: [["id", "DESC"]] });
   return order;
