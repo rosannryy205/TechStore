@@ -1,5 +1,6 @@
 
 import { Link } from "react-router-dom";
+import { handleNavigationLinkClick } from "@/utils/scroll";
 
 /* ═══════════════════════════════════════════════════════════════
    HẰNG SỐ & DỮ LIỆU
@@ -77,6 +78,7 @@ export default function FooterAdmin() {
   return (
     <footer
       id="admin-footer"
+      onClick={handleNavigationLinkClick}
       className="bg-[#f5f5f7] text-[#333333]"
       style={{ fontFamily: SF_TEXT }}
     >

@@ -20,7 +20,6 @@ export function useCheckout() {
     phone: "",
     street: "",
     city: "",
-    postalCode: "",
     paymentMethod: "cod",
   });
 
@@ -75,9 +74,7 @@ export function useCheckout() {
         receiver_name: `${formData.firstName.trim()} ${formData.lastName.trim()}`,
         receiver_phone: formData.phone.trim(),
         receiver_email: formData.email.trim() || undefined,
-        address: `${formData.street.trim()}, ${formData.city.trim()}${
-          formData.postalCode.trim() ? `, ${formData.postalCode.trim()}` : ""
-        }`,
+        address: `${formData.street.trim()}, ${formData.city.trim()}`,
         payment_method: formData.paymentMethod,
       };
 
@@ -87,7 +84,10 @@ export function useCheckout() {
       window.dispatchEvent(new Event("cart:updated"));
 
       navigate("/order-success", {
-        state: { order: payload.data },
+        state: {
+          order: payload.data,
+          imagesByVariantId: Object.fromEntries(cartItems.map(({ id, image }) => [id, image])),
+        },
         replace: true,
       });
     } catch (err) {

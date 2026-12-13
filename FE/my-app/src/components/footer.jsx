@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { handleNavigationLinkClick } from "@/utils/scroll";
 
 /* ─── FOOTER DATA ─── */
 const footerColumns = [
@@ -99,6 +100,7 @@ export default function Footer() {
   return (
     <footer
       id="site-footer"
+      onClick={handleNavigationLinkClick}
       className="bg-[#f5f5f7]"
       style={{
         fontFamily: "SF Pro Text, system-ui, -apple-system, sans-serif",

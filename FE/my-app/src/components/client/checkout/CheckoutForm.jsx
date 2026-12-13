@@ -70,7 +70,7 @@ export default function CheckoutForm({
           <div>
             <input
               type="text"
-              placeholder="Street address (House number, Street name) *"
+              placeholder="House number and street *"
               required
               value={formData.street}
               onChange={(e) => onUpdateField("street", e.target.value)}
@@ -78,20 +78,13 @@ export default function CheckoutForm({
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
             <input
               type="text"
               placeholder="City / Province *"
               required
               value={formData.city}
               onChange={(e) => onUpdateField("city", e.target.value)}
-              className="w-full bg-[#ffffff] text-[#1d1d1f] text-[17px] rounded-lg border border-[#e0e0e0] px-4 py-3 focus:outline-none focus:border-[#0071e3] transition-colors"
-            />
-            <input
-              type="text"
-              placeholder="Postal code (optional)"
-              value={formData.postalCode}
-              onChange={(e) => onUpdateField("postalCode", e.target.value)}
               className="w-full bg-[#ffffff] text-[#1d1d1f] text-[17px] rounded-lg border border-[#e0e0e0] px-4 py-3 focus:outline-none focus:border-[#0071e3] transition-colors"
             />
           </div>

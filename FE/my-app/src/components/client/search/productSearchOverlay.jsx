@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useProductSearch } from "@/hooks/client/useProductSearch";
 import { resolveProductImageUrl, handleImageError } from "@/utils/imageHelper";
 import { formatVnd } from "@/utils/formatCurrency";
+import { scrollWindowToTop } from "@/utils/scroll";
 
 /** Hộp tìm kiếm được mount khi mở, nên đóng hộp sẽ hủy hook/request và query nháp. */
 export default function ProductSearchOverlay({ onClose }) {
@@ -63,6 +64,7 @@ export default function ProductSearchOverlay({ onClose }) {
     event.preventDefault();
     if (composing || !search.keyword || search.tooLong) return;
     navigate(`/products?q=${encodeURIComponent(search.keyword)}`);
+    scrollWindowToTop();
     onClose();
   };
 

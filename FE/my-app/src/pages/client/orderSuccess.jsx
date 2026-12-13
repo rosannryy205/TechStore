@@ -9,7 +9,7 @@ import OrderCustomerInfo from "@/components/client/orderSuccess/OrderCustomerInf
 export default function OrderSuccess() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { order } = location.state || {};
+  const { order, imagesByVariantId } = location.state || {};
   const { user, loading: isAuthLoading } = useAuth();
   const canViewOrder = Boolean(user && order && order.user_id === user.id);
 
@@ -38,6 +38,7 @@ export default function OrderSuccess() {
         />
         <OrderItemsSummary
           items={items}
+          imagesByVariantId={imagesByVariantId}
           totalAmount={order.total_amount}
           subtotal={order.subtotal}
           shippingFee={order.shipping_fee}

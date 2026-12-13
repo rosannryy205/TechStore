@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/authContext";
 import { useSidebar } from "../contexts/sidebarContext";
+import { handleNavigationLinkClick } from "@/utils/scroll";
 
 /* ═══════════════════════════════════════════════════════════════
    HẰNG SỐ & DỮ LIỆU
@@ -501,6 +502,7 @@ export default function HeaderAdmin() {
       ═══════════════════════════════════════════ */}
       <header
         id="admin-topbar"
+        onClick={handleNavigationLinkClick}
         className="fixed top-0 left-0 right-0 h-14 z-50 bg-[#1d1d1f]"
         style={{
           fontFamily: SF_TEXT,
@@ -781,6 +783,7 @@ export default function HeaderAdmin() {
       ═══════════════════════════════════════════ */}
       <aside
         id="admin-sidebar"
+        onClick={handleNavigationLinkClick}
         aria-label="Menu quản trị"
         style={{ fontFamily: SF_TEXT, borderRight: "1px solid #2a2a2c" }}
         className={[
