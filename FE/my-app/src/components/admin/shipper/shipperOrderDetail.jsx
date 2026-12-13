@@ -54,7 +54,12 @@ export default function ShipperOrderDetail({ isDetailOpen, order, headingRef, pr
       </div>
 
       <div className="mx-2 max-[834px]:flex max-[834px]:min-w-0 max-[834px]:flex-1 min-[834px]:mx-6">
-        <ShipperMap destination={order.destination} destinationName={order.destinationName} geometry={directions?.geometry} />
+        <ShipperMap
+          destination={order.destination}
+          destinationName={order.destinationName}
+          geometry={directions?.geometry}
+          origin={directions?.origin}
+        />
       </div>
 
       <div className="sticky bottom-0 z-[2] bg-(--shipper-canvas) px-[17px] pt-[17px] pb-[max(17px,env(safe-area-inset-bottom))] min-[834px]:static min-[834px]:rounded-b-[18px] min-[834px]:px-6 min-[834px]:pb-6">
@@ -64,9 +69,15 @@ export default function ShipperOrderDetail({ isDetailOpen, order, headingRef, pr
             <div className="mb-3">
               <p className="text-[14px] leading-[1.43] tracking-[-0.224px] text-(color:--shipper-muted)">{directions.originLabel}</p>
               <p className="tabular-nums font-semibold">
-                {distanceFormat.format(directions.distance_m / 1000)} km
-                <span aria-hidden="true"> · </span>
-                {" ~"}{Math.max(1, Math.round(directions.duration_s / 60))} phút
+                {directions.is_arrived ? (
+                  "Bạn đã ở gần điểm giao"
+                ) : (
+                  <>
+                    {distanceFormat.format(directions.distance_m / 1000)} km
+                    <span aria-hidden="true"> · </span>
+                    {" ~"}{Math.max(1, Math.round(directions.duration_s / 60))} phút
+                  </>
+                )}
               </p>
             </div>
           )}

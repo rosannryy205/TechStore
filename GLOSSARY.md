@@ -67,6 +67,18 @@ Trạng thái của Order đã có Shipper nhận giao và đang chờ hoàn t�
 **Giao thất bại**:
 Kết quả kết thúc việc giao một Order khi Shipper phụ trách xác nhận không thể giao và cung cấp lý do. Order còn dự kiến giao lại vẫn ở trạng thái Chờ nhận hàng.
 
+**Điểm giao hàng**:
+Tọa độ địa lý được xác định từ địa chỉ giao của một Order (hoặc từ các vị trí gợi ý tương ứng) làm đích đến cho Shipper.
+_Avoid_: Tọa độ khách, Điểm nhận hàng
+
+**Vị trí hiện tại của Shipper**:
+Tọa độ GPS thực tế lấy từ thiết bị đang đăng nhập của Shipper, đóng vai trò điểm xuất phát để chỉ đường tới Điểm giao hàng.
+_Avoid_: Thiết bị nguồn, Tọa độ kho
+
+**Tuyến giao hàng**:
+Lộ trình đường bộ gợi ý nối từ Vị trí hiện tại của Shipper đến Điểm giao hàng của một Order, kèm quãng đường và thời gian di chuyển dự kiến.
+_Avoid_: Tuyến mẫu, Bản đồ đơn hàng
+
 **Order Item**:
 Hàng mục sản phẩm cụ thể nằm trong một Order, lưu vết cố định thông tin tại thời điểm mua gồm Variant được chọn, đơn giá chốt, số lượng và thành tiền.
 _Avoid_: Order product, Order line, Bought item

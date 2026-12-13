@@ -6,6 +6,7 @@ import { SHIPPER_SPLIT_VIEW_QUERY, SHIPPER_THEME } from "@/components/admin/ship
 import { useAuth } from "@/contexts/authContext";
 import { useShipperDestination } from "@/hooks/client/useShipperDestination";
 import { useShipperOrders } from "@/hooks/client/useShipperOrders";
+import { useShipperRoute } from "@/hooks/client/useShipperRoute";
 import { shipperOrderService } from "@/services/api/client/shipperOrderService";
 
 const SCOPES = { available: "Đơn cần giao", mine: "Đơn của tôi" };
@@ -20,7 +21,14 @@ export default function Shipper() {
   const selectedId = searchParams.get("order");
   const { data, error, isLoading, refresh } = useShipperOrders(scope, page);
   const selectedOrder = data?.orders.find((order) => String(order.id) === selectedId);
+  const isOrderRetained = Boolean(selectedOrder) || Boolean(selectedId && isLoading);
   const destinationState = useShipperDestination(selectedOrder);
+  const routeState = useShipperRoute({
+    orderId: selectedId,
+    destination: destinationState.destination,
+    isOrderRetained,
+    onOrderUnavailable: refresh,
+  });
   const isDetailOpen = Boolean(selectedOrder);
   const [busy, setBusy] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
@@ -137,6 +145,7 @@ export default function Shipper() {
               key={selectedOrder.id}
               order={selectedOrder}
               destinationState={destinationState}
+              routeState={routeState}
               headingRef={headingRef}
               busy={busy}
               onClaim={handleClaim}

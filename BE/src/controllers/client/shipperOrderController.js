@@ -1,4 +1,4 @@
-const { getShipperOrders, getShipperDestination } = require("../../services/client/shipperOrderService");
+const { getShipperOrders, getShipperDestination, getShipperDirections } = require("../../services/client/shipperOrderService");
 const { claimOrder, finishDelivery } = require("../../services/orderStatusService");
 
 const listOrders = async (req, res, next) => {
@@ -31,6 +31,22 @@ const getDestination = async (req, res, next) => {
   }
 };
 
+const getDirections = async (req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  try {
+    const { origin, destination } = req.body;
+    const data = await getShipperDirections({
+      orderId: req.params.id,
+      actorId: req.user.id,
+      origin,
+      destination,
+    });
+    return res.json({ success: true, data });
+  } catch (error) {
+    return next(error);
+  }
+};
+
 const finish = async (req, res, next) => {
   try {
     const { target_status: targetStatus, reason, cod_collected: isCodCollected } = req.body;
@@ -41,4 +57,4 @@ const finish = async (req, res, next) => {
   }
 };
 
-module.exports = { listOrders, getDestination, claim, finish };
+module.exports = { listOrders, getDestination, getDirections, claim, finish };

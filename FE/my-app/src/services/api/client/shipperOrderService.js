@@ -13,6 +13,14 @@ export const shipperOrderService = {
     const { data } = await httpRequest(`${ORDERS_URL}/${id}/destination${query}`, { signal });
     return data;
   },
+  async getDirections(id, origin, destination, signal) {
+    const { data } = await httpRequest(`${ORDERS_URL}/${id}/directions`, {
+      method: "POST",
+      body: JSON.stringify({ origin, destination }),
+      signal,
+    });
+    return data;
+  },
   claim(id) {
     return httpRequest(`${ORDERS_URL}/${id}/claim`, { method: "PUT" });
   },
