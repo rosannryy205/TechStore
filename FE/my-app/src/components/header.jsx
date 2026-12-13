@@ -6,6 +6,7 @@ import { useAuth } from "../contexts/authContext";
 import { cartService } from "@/services/api/client/cartService";
 import { categoryService } from "@/services/api/client/categoryService";
 import { SF_DISPLAY, SF_TEXT, MONO_TEXT } from "@/constants/typography";
+import { handleNavigationLinkClick } from "@/utils/scroll";
 
 /* ─── SVG ICONS (Geometric & Restrained, 1.8px stroke) ─── */
 function SearchIcon({ className = "" }) {
@@ -285,6 +286,7 @@ export default function Header() {
       ════════════════════════════════════════════════════════════════════ */}
       <header
         id="global-header"
+        onClick={handleNavigationLinkClick}
         className={[
           "sticky top-0 z-50 w-full left-0 right-0 h-16",
           "transition-[background-color,border-color,box-shadow,backdrop-filter] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
@@ -528,6 +530,7 @@ export default function Header() {
       {/* Drawer Panel */}
       <div
         id="mobile-drawer"
+        onClick={handleNavigationLinkClick}
         className={`fixed top-0 right-0 h-full w-84 max-w-[85vw] bg-white/98 backdrop-blur-2xl z-50 min-[1180px]:hidden transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] overflow-y-auto pointer-events-auto border-l border-zinc-200/80 flex flex-col shadow-2xl ${
           mobileOpen ? "translate-x-0" : "translate-x-full"
         }`}

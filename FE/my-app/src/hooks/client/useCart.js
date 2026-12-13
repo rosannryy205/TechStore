@@ -71,6 +71,9 @@ export function useCart() {
       const mapped = items.map((it) => {
         const variant = it.variant ?? {};
         const product = it.product ?? {};
+        const productImage =
+          product.images?.find((image) => String(image.variant_id) === String(it.variant_id)) ??
+          product.images?.find((image) => image.variant_id == null);
 
         const sale = Number(variant.sale_price);
         const price = Number(variant.price);
@@ -101,8 +104,8 @@ export function useCart() {
           image:
             variant.img_url ||
             variant.image_url ||
-            product.images?.[0]?.img_url ||
-            product.images?.[0]?.image_url ||
+            productImage?.img_url ||
+            productImage?.image_url ||
             defaultProductImage,
         };
       });

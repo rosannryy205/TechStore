@@ -1,8 +1,14 @@
 import { SF_DISPLAY } from "@/constants/typography";
 import { formatVnd } from "@/utils/formatCurrency";
-import { resolveProductImageUrl } from "@/utils/imageHelper";
+import { handleImageError, resolveProductImageUrl } from "@/utils/imageHelper";
 
-export default function OrderItemsSummary({ items = [], totalAmount, subtotal, shippingFee }) {
+export default function OrderItemsSummary({
+  items = [],
+  imagesByVariantId,
+  totalAmount,
+  subtotal,
+  shippingFee,
+}) {
   return (
     <div className="bg-[#ffffff] rounded-[18px] border border-[#e0e0e0] p-6 sm:p-8 mb-6">
       <h2
@@ -17,6 +23,7 @@ export default function OrderItemsSummary({ items = [], totalAmount, subtotal, s
           const rawImg =
             item.variant?.img_url ||
             item.variant?.image_url ||
+            imagesByVariantId?.[item.product_variant_id] ||
             item.variant?.product?.images?.[0]?.img_url ||
             item.variant?.product?.images?.[0]?.image_url;
           const imgUrl = resolveProductImageUrl(rawImg);
@@ -34,6 +41,7 @@ export default function OrderItemsSummary({ items = [], totalAmount, subtotal, s
               <div className="w-16 h-16 bg-[#f5f5f7] rounded-lg p-2 shrink-0 border border-[#e0e0e0] flex items-center justify-center">
                 <img
                   src={imgUrl}
+                  onError={handleImageError}
                   alt={item.variant?.product?.name || "Product"}
                   className="max-w-full max-h-full object-contain mix-blend-multiply"
                 />
