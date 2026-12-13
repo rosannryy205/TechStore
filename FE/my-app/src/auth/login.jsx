@@ -3,6 +3,7 @@ import { useAuthModal } from "../contexts/authModalContext";
 import { useAuth } from "../contexts/authContext";
 import { useNavigate } from "react-router-dom";
 import InlineAlert from "../components/InlineAlert";
+import PasswordInput from "./passwordInput";
 
 const SF_DISPLAY = "SF Pro Display, system-ui, -apple-system, sans-serif";
 const SF_TEXT = "SF Pro Text, system-ui, -apple-system, sans-serif";
@@ -19,7 +20,7 @@ export default function Login() {
   const [submitting, setSubmitting] = useState(false);
 
   const navigate = useNavigate();
-  const { openRegister, openForgetPassword, closeModal } = useAuthModal();
+  const { isOpen, openRegister, openForgetPassword, closeModal } = useAuthModal();
   const { refreshMe } = useAuth();
 
   const handleSubmit = async (e) => {
@@ -126,9 +127,10 @@ export default function Login() {
           >
             Password
           </label>
-          <input
+          <PasswordInput
+            key={isOpen}
             id="login-password"
-            type="password"
+            autoComplete="current-password"
             placeholder="Enter password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
