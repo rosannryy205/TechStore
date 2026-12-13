@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import { useAuthModal } from "../contexts/authModalContext";
 import InlineAlert from "../components/InlineAlert";
+import PasswordInput from "./passwordInput";
 import PasswordStrengthHints from "./passwordStrengthHints";
 
 const SF_DISPLAY = "SF Pro Display, system-ui, -apple-system, sans-serif";
@@ -25,7 +26,7 @@ export default function Register() {
 
   const [showPasswordRules, setShowPasswordRules] = useState(false);
 
-  const { openLogin } = useAuthModal();
+  const { isOpen, openLogin } = useAuthModal();
 
   // Reference to the outer container for parent layout adjustment
   const containerRef = useRef(null);
@@ -273,9 +274,10 @@ export default function Register() {
             >
               Password
             </label>
-            <input
+            <PasswordInput
+              key={isOpen}
               id="register-password"
-              type="password"
+              autoComplete="new-password"
               placeholder="Enter password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -312,9 +314,11 @@ export default function Register() {
             >
               Confirm Password
             </label>
-            <input
+            <PasswordInput
+              key={isOpen}
               id="register-confirm-password"
-              type="password"
+              autoComplete="new-password"
+              passwordLabel="mật khẩu xác nhận"
               placeholder="Confirm password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
