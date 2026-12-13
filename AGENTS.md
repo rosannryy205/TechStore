@@ -13,6 +13,7 @@
 3. Trước khi sửa: chạy `git status --short`, xác định worktree/branch, baseline commit (`git rev-parse HEAD`) và thay đổi staged/unstaged/untracked có trước. Ghi nhận đủ để tách thay đổi của task; HEAD không phải toàn bộ baseline khi worktree bẩn. Nếu không tách được, báo giới hạn.
 4. Đọc ít nhất hai file cùng loại (nếu chỉ có một thì đọc một), nơi import/gọi chúng; kiểm tra API, schema, export, lỗi. Tái sử dụng module/helper/validator/service/component hiện có.
 5. Không tự ý commit, push, merge, reset, stash, checkout cưỡng bức, xóa file hoặc sửa worktree/branch khác. Không ghi đè thay đổi của người dùng/agent khác hoặc bỏ qua cơ chế bảo vệ.
+6. **Xác minh rules của worktree hiện tại:** chạy `git rev-parse --show-toplevel`, kiểm tra và đọc `AGENTS.md` tại root worktree. Dòng mô tả phạm vi “mọi worktree” không tự làm file xuất hiện/nạp ở worktree khác. Nếu thiếu hoặc sai phiên bản, báo rõ và dừng sửa source cho đến khi có rules đúng.
 
 ### 1.2. Phân loại task và phê duyệt
 
@@ -30,6 +31,8 @@
 
 - Làm rõ hành vi hiện tại/mong muốn, quyền, dữ liệu vào/ra, trạng thái, edge cases, phạm vi làm/không làm. Phân biệt sự thật, giả định, quyết định chưa chốt. Không hỏi lại điều đã xác nhận hoặc tự đặt nghiệp vụ.
 - Khi cần quyết định, đưa câu hỏi ngắn, phương án và hệ quả. Trình bày plan trong chat bằng tiếng Việt: trước/sau, luồng chính/lỗi bằng mũi tên hoặc pseudocode ngắn, ví dụ dữ liệu, giải pháp/lý do, file/hàm chính, rủi ro, mốc và tiêu chí nghiệm thu. Không lặp toàn bộ file plan.
+- **Bắt buộc ánh xạ kiến trúc trước khi lập plan:** xác định tầng/module chịu trách nhiệm (UI, page, hook, API service; route, validator, controller, service, model), file hiện có cần tái sử dụng và luồng dữ liệu. Không đặt logic vào file đang sửa chỉ vì tiện.
+- Task nhỏ không cần plan riêng vẫn phải áp dụng đúng ranh giới kiến trúc. Nếu cấu trúc thực tế khác quy ước, khảo sát pattern và nêu lý do chọn vị trí.
 - Chia task lớn thành mốc nhỏ theo nghiệp vụ, kiểm chứng riêng được; nêu phụ thuộc, không chia cứng theo số file hoặc làm hỏng hệ thống giữa chừng.
 - Khi cần duyệt, dừng sau plan, chưa sửa source/test/cấu hình. Sau duyệt chỉ làm phần được phép; mặc định dừng mỗi mốc đã thống nhất, trừ khi người dùng duyệt rõ nhiều mốc.
 
@@ -125,6 +128,8 @@
 
 - Component: imports → helper/hằng thuần → `PascalCase` component → đọc props/context/router và **gọi hooks ở top level** → dữ liệu tính toán/handlers → JSX. Không gọi hook trong vòng lặp, điều kiện hoặc sau early return.
 - Page điều phối hook và component; UI con nhận dữ liệu/callback qua props. Logic gọi API/biến đổi nghiệp vụ đặt ở hook/service phù hợp, tránh fetch trùng lặp.
+- **Không dồn logic vào Page vì tiện hoặc vì task đang sửa file đó.** Page chỉ điều phối và giữ logic trình bày cục bộ đơn giản. State, tải dữ liệu, async, tìm kiếm/lọc/phân trang và handlers nghiệp vụ thuộc custom hook; HTTP thuộc API service. Component con tập trung trình bày qua props, trừ state UI nội bộ đơn giản.
+- Phân loại khi đặt logic: JSX/state UI cục bộ → component; điều phối → Page; state/side effect/async/hành vi màn hình → hook; HTTP/endpoint/response → API service. Không tạo hook/service hình thức chỉ để bọc một dòng.
 - Custom hook đặt theo nhóm hiện có `src/hooks/client/` hoặc `src/hooks/admin/`, trả object với key rõ nghĩa. Chỉ dùng `useMemo`/`useCallback` khi có lý do về hiệu năng hoặc ổn định tham chiếu/dependencies.
 - API service đặt trong `src/services/api/client/` hoặc `admin/`, tái sử dụng `src/services/api/httpClient.js` và contract `status`/`payload`, credentials, JSON hiện có. Không tự tạo wrapper HTTP thứ hai.
 - UI ưu tiên Tailwind utility classes và tuân thủ `FE/my-app/eslint.config.js`. Chỉ thêm CSS riêng khi utility không đáp ứng hợp lý.
@@ -252,6 +257,7 @@ Khi tạo báo cáo:
 - [ ] Đã đọc rules, file mẫu và xử lý xung đột. Đã ghi baseline, worktree, thay đổi có sẵn và kiểm phạm vi/phê duyệt theo Mục 1.
 - [ ] Đã kiểm `git status --short` và toàn bộ diff đối chiếu baseline, gồm staged/unstaged/untracked, file thêm/xóa. Giữ thay đổi có sẵn và phạm vi worktree.
 - [ ] Đã kiểm kiến trúc, contract, naming/formatting theo Mục 2–3, cùng validation, quyền, bảo mật, trạng thái UI, lỗi, edge case và hồi quy.
+- [ ] Đã kiểm đúng tầng: Page không ôm state/async/API thuộc hook/service; component không tự gọi API trái pattern; Backend giữ Route → Validator/Middleware → Controller → Service → Model. Ngoại lệ phải có lý do.
 - [ ] Đã chạy `git diff --check`, `git diff --cached --check` nếu có staged changes, `node --check` khi sửa JS Backend và lint/build/test phù hợp. Ghi kết quả thực tế và lý do phần chưa chạy. Giữ chất lượng test.
 - [ ] Đã đối chiếu từng AC với bằng chứng, ghi rủi ro và phần chưa kiểm. Đã cập nhật tài liệu, Guide và trạng thái review độc lập, findings còn mở theo Mục 4.
 - [ ] Đã bàn giao, nêu quyết định cần người dùng và dừng đúng mốc theo Mục 1. Người dùng quyết định nghiệm thu.
