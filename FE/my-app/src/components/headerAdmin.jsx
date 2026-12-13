@@ -51,7 +51,7 @@ const NAV_ITEMS = [
     label: "Khách hàng & Quyền",
     icon: "users",
     children: [
-      { label: "Danh sách khách hàng", href: "/admin/customers" },
+      { label: "Danh sách khách hàng", href: "/admin/customers", end: true },
       { label: "Nhóm khách hàng", href: "/admin/customers/groups" },
       { label: "Phân quyền (Roles)", href: "/admin/customers/roles" },
     ],
@@ -392,6 +392,7 @@ function SidebarItem({ item, active, activeHref, collapsed, onNavigate, onExpand
                 key={child.href + child.label}
                 to={child.href}
                 onClick={onNavigate}
+                aria-current={activeHref === child.href ? "page" : undefined}
                 className={`px-3 py-2 text-[13px] rounded-lg no-underline transition-colors ${
                   activeHref === child.href
                     ? "text-white bg-[#2a2a2c]"
@@ -450,6 +451,7 @@ export default function HeaderAdmin() {
   const notifRef = useClickOutside(() => setNotifOpen(false));
 
   const pathname = location.pathname;
+  const pathnameWithoutTrailingSlash = pathname.replace(/\/+$/, "");
 
   /* Trạng thái active cho từng nav item */
   const navState = NAV_ITEMS.map((item) => {
@@ -457,10 +459,11 @@ export default function HeaderAdmin() {
       return { item, active: pathname.startsWith(item.href) };
     }
     const currentUrl = pathname + (location.search || "");
-    const activeChild = item.children.find((c) =>
-      c.href.includes("?")
-        ? currentUrl === c.href
-        : pathname === c.href || (c.href !== "/admin" && pathname.startsWith(c.href + "/"))
+    const activeChild = item.children.find((child) =>
+      child.href.includes("?")
+        ? currentUrl === child.href
+        : pathnameWithoutTrailingSlash === child.href
+          || (!child.end && child.href !== "/admin" && pathname.startsWith(`${child.href}/`)),
     );
     return { item, active: !!activeChild, activeHref: activeChild?.href };
   });
