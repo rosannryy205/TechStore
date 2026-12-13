@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthModalProvider } from "./contexts/authModalContext";
 import { AuthProvider, useAuth } from "./contexts/authContext";
 import Loading from "./components/loading";
+import ScrollToTop from "./components/common/scrollToTop";
 import MainLayout from "./layouts/mainLayout";
 import AdminLayout from "./layouts/adminLayout";
 import Home from "./pages/client/home";
@@ -60,6 +61,7 @@ function App() {
     <AuthModalProvider>
       <AuthProvider>
         <BrowserRouter>
+          <ScrollToTop />
           <Routes>
             <Route path="/" element={<MainLayout />}>
               <Route index element={<Home />} />

@@ -9,6 +9,7 @@ import { createServer } from "vite";
 const dom = new JSDOM('<div id="root"></div>', { url: "http://localhost/" });
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
+globalThis.Event = dom.window.Event;
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const vite = await createServer({ server: { middlewareMode: true, ws: false }, appType: "custom" });
@@ -16,6 +17,7 @@ const { AuthProvider, useAuth } = await vite.ssrLoadModule("/src/contexts/authCo
 const { cartService } = await vite.ssrLoadModule("/src/services/api/client/cartService.js");
 const { reviewService } = await vite.ssrLoadModule("/src/services/api/client/reviewService.js");
 const { API_BASE_URL } = await vite.ssrLoadModule("/src/constants/api.js");
+const { defaultProductImage } = await vite.ssrLoadModule("/src/utils/imageHelper.js");
 const { default: CommentSection } = await vite.ssrLoadModule("/src/components/comments/commentSection.jsx");
 const { useCart } = await vite.ssrLoadModule("/src/hooks/client/useCart.js");
 const { useCheckout } = await vite.ssrLoadModule("/src/hooks/client/useCheckout.js");
@@ -233,6 +235,63 @@ test("checkout mất phiên quay về giỏ và bỏ qua phản hồi đặt hà
   await respond(pendingOrder, { data: { id: 7, user_id: 1 } }, 201);
   assert.equal(router.state.location.pathname, "/cart");
   assert.equal(rootElement.textContent, "Giỏ khách");
+});
+
+test("checkout chuyển đúng ảnh theo mã biến thể sang trang xác nhận", async () => {
+  let checkout;
+  function CartPage() {
+    const { handleCheckout } = useCart();
+    return React.createElement("button", { onClick: handleCheckout }, "Checkout");
+  }
+  function CheckoutPage() {
+    checkout = useCheckout();
+    return null;
+  }
+
+  const images = [
+    { variant_id: 9, img_url: "/uploads/products/phone-blue.png" },
+    { variant_id: "7", img_url: "/uploads/products/phone-black.png" },
+  ];
+  const router = await mountRoutes([
+    { path: "/cart", Component: CartPage },
+    { path: "/checkout", Component: CheckoutPage },
+    { path: "/order-success", Component: OrderSuccess },
+  ], "/cart");
+  await respond(requests.at(-1), { data: { user: { id: 1 } } });
+  const cartItems = [7, 9].map((id) => ({
+    variant_id: id,
+    quantity: 1,
+    variant: { id, price: 50000, stock: 2 },
+    product: { name: "Phone", images },
+  }));
+  await respond(requests.at(-1), { data: { items: cartItems } });
+  await act(async () => rootElement.querySelector("button").click());
+  await act(async () => {
+    checkout.updateField("firstName", "Test");
+    checkout.updateField("lastName", "Account");
+    checkout.updateField("phone", "0901234567");
+    checkout.updateField("street", " Test street ");
+    checkout.updateField("city", " Test city ");
+  });
+  await act(async () => { checkout.handleSubmit({ preventDefault() {} }); });
+  const pendingOrder = requests.at(-1);
+  assert.ok(pendingOrder.url.endsWith("/api/orders"));
+  assert.equal(JSON.parse(pendingOrder.options.body).address, "Test street, Test city");
+
+  const orderItems = ["9", "7", "10"].map((variantId, index) => ({
+    id: index + 1,
+    product_variant_id: variantId,
+    price: 50000,
+    quantity: 1,
+    variant: { product: { name: "Phone" } },
+  }));
+  await respond(pendingOrder, { data: { id: 8, user_id: 1, items: orderItems } }, 201);
+  assert.equal(router.state.location.pathname, "/order-success");
+  const sources = Array.from(rootElement.querySelectorAll('img[alt="Phone"]'), (image) => image.getAttribute("src"));
+  assert.deepEqual(sources, [
+    ...images.map(({ img_url }) => `${API_BASE_URL}${img_url}`),
+    defaultProductImage,
+  ]);
 });
 
 test("trang xác nhận đơn chỉ hiển thị cho chủ phiên đang đăng nhập", async () => {

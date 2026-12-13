@@ -59,8 +59,8 @@
 | `FE/my-app/` | React 19, Vite 8, Tailwind CSS 4, React Router DOM 7, Fetch API, Heroicons, ESLint. **ES modules** (`import`/`export`). |
 | `BE/` | Node.js, Express 5, MySQL/Sequelize, JWT, bcrypt, Multer, Nodemailer, express-validator, CORS, Cookie Parser, express-rate-limit, dotenv. **CommonJS** (`require`/`module.exports`). |
 
-- **Backend:** `Route → Validator/Middleware → Controller → Service → Model → Database`. Route khai báo endpoint và thứ tự middleware. Validator kiểm tra đầu vào. Controller chuyển HTTP request thành dữ liệu nghiệp vụ, gọi service, trả response. Service xử lý nghiệp vụ và truy cập model. Model mô tả schema và quan hệ. Không chuyển logic nghiệp vụ sang route/controller.
-- **Frontend:** Page phối hợp hook/component; hook quản lý state, side effect và luồng thao tác; API service giao tiếp HTTP; component trình bày giao diện. Không tạo HTTP wrapper song song nếu `src/services/api/httpClient.js` đã đáp ứng.
+- **Backend:** `Route → Validator/Middleware → Controller → Service → Model → Database`. Route khai báo thứ tự middleware. Service xử lý nghiệp vụ. Xem trách nhiệm từng tầng ở Mục 3.5.
+- **Frontend:** Page điều phối, hook quản lý state và side effect, API service giao tiếp HTTP, component trình bày UI. Xem Mục 3.6.
 - Dùng đường dẫn thực tế `BE/src/middleware/` (**số ít**). Giữ phân vùng `client/` và `admin/` đang có. Không tự tạo cấu trúc thư mục dựa trên tên mô tả khác với repository.
 - Không đổi tên bảng/cột, response shape, endpoint, public export hoặc quyền truy cập nếu task không yêu cầu. Với hợp đồng API/DB đã có, giữ nguyên `snake_case` như `order_status`, `created_at`.
 
@@ -87,36 +87,7 @@
 
 ### 3.2. Khai báo hàm và export — Backend CommonJS
 
-**Mặc định cho hàm mới:** `const functionName = (...) => { ... };`, hoặc `const functionName = async (...) => { ... };` khi có `await`. **Tách khai báo khỏi export**, đặt `module.exports` cuối file. Không viết middleware mới theo kiểu gộp hàm ẩn danh vào `module.exports`.
-
-```js
-// ĐÚNG — middleware CommonJS
-const requireCatalogOperator = async (req, res, next) => {
-  try {
-    // Kiểm tra quyền và dữ liệu cần thiết.
-    return next();
-  } catch (error) {
-    return next(error);
-  }
-};
-
-module.exports = requireCatalogOperator;
-```
-
-```js
-// SAI — không dùng cho middleware mới
-module.exports = async function requireCatalogOperator(req, res, next) {
-  // ...
-};
-```
-
-```js
-// ĐÚNG — nhiều hàm được export
-const getOrders = async (filters) => { /* ... */ };
-const getOrderDetail = async (orderId) => { /* ... */ };
-
-module.exports = { getOrders, getOrderDetail };
-```
+**Hàm mới** mặc định dùng `const functionName = (...) => { ... };`, thêm `async` khi có `await`. **Tách khai báo khỏi export**, đặt `module.exports` cuối file, kể cả với middleware.
 
 - Module một thành phần: `module.exports = functionName;`. Module nhiều thành phần: `module.exports = { functionA, functionB };`.
 - Khi chỉnh sửa module cũ, **giữ nguyên public export** (kể cả alias `getAllProducts: getAllProductsController`) trừ khi task yêu cầu thay đổi contract và đã sửa mọi nơi gọi.
@@ -176,10 +147,8 @@ module.exports = { getOrders, getOrderDetail };
 
 ### 3.8. Code dễ hiểu và có thể bảo trì
 
-- Ưu tiên tên hàm/biến phản ánh quy tắc nghiệp vụ; tách các bước kiểm tra quyền, validation, xử lý dữ liệu và side effect theo trách nhiệm của tầng hiện có.
-- Tránh biểu thức lồng ghép khó đọc, magic number có ý nghĩa nghiệp vụ và helper chỉ làm tăng tầng trung gian. Đặt tên cho điều kiện phức tạp khi việc đó thực sự giúp hiểu code.
-- Với logic có nhiều trạng thái/nhánh hoặc kỹ thuật không hiển nhiên, dùng comment ngắn giải thích lý do và invariant cần giữ; không thêm comment diễn giải cú pháp từng dòng.
-- Không viết thêm code để đề phòng nhu cầu chưa có. Không tự đơn giản hóa bằng cách bỏ kiểm tra bảo mật, xử lý lỗi hoặc edge case đã được yêu cầu.
+- Đặt tên theo nghiệp vụ. Giữ kiểm tra quyền, validation, xử lý dữ liệu và side effect đúng tầng. Giữ đủ kiểm tra bảo mật, xử lý lỗi và edge case.
+- Tránh biểu thức lồng ghép khó đọc, magic number nghiệp vụ và helper thừa. Đặt tên cho điều kiện phức tạp khi giúp đọc code. Comment ngắn về invariant cần giữ theo Mục 3.7.
 
 ## 4. Tài liệu task — quy tắc vận hành
 
@@ -212,10 +181,8 @@ Plan phải dễ đọc theo nghiệp vụ trước, kỹ thuật sau; tránh m�
 
 **3. Code Review Guide (thay thế báo cáo giải thích từng dòng):** sau mỗi mốc có thay đổi code, tạo/cập nhật file tại `docs/code-changes/` theo tên `*-change-log.md` hiện có. Báo cáo là bản đồ để người dùng mở source và tự kiểm chứng, không thay thế Git diff, test hoặc code review độc lập.
 
-- Viết bằng tiếng Việt rõ ràng, giải thích theo **nghiệp vụ và khối logic**, ưu tiên “vì sao”, điều kiện và kết quả, không kể lại cú pháp. Nếu dùng thuật ngữ khó, giải thích ngắn trong ngữ cảnh.
-- Mục tiêu đọc trong 5–10 phút, **khoảng 100 dòng trở xuống mỗi mốc**, tối đa 5 khối logic ưu tiên. Nếu vượt, chia nhóm/mốc trong cùng file; không bỏ rủi ro, file hoặc AC để đạt giới hạn. Giới hạn trình bày không giới hạn kiểm tra.
-- Không giải thích từng dòng, import, CSS, prop/cú pháp cơ bản hoặc từng assertion, trừ khi chúng ảnh hưởng đến hành vi, bảo mật, dữ liệu hoặc một lỗi cụ thể. Không sao chép cả hàm/file hoặc toàn bộ diff. Khi người dùng muốn tìm hiểu chi tiết, giải thích riêng khối được chọn theo từng bước.
-- Kiểm toàn bộ diff; liệt kê đủ file thêm/sửa/xóa kể cả test (có thể nhóm file ít rủi ro), không cần mô tả từng hunk. Không ghi chung chung về rủi ro cao.
+- Viết tiếng Việt theo **nghiệp vụ và khối logic**. Nêu lý do, điều kiện, kết quả và giải thích ngắn thuật ngữ khó. Chỉ đi vào chi tiết khi ảnh hưởng hành vi, bảo mật, dữ liệu hoặc lỗi cụ thể, hoặc khi người dùng hỏi. Tránh chép cả hàm, file hoặc diff.
+- Mục tiêu đọc trong 5–10 phút, **khoảng 100 dòng trở xuống mỗi mốc**, tối đa 5 khối ưu tiên. Nếu vượt, chia nhóm/mốc trong cùng file. Vẫn kiểm toàn bộ diff, ghi đủ file kể cả test, AC và rủi ro cụ thể.
 
 **Mẫu Code Review Guide bắt buộc (điền dữ liệu thực tế, bỏ hướng dẫn trong ngoặc):**
 
@@ -282,18 +249,12 @@ Khi tạo báo cáo:
 
 ### 5.1. Checklist của Agent — bắt buộc
 
-- [ ] Đã đọc rules và file mẫu cùng loại; không còn xung đột chưa xử lý.
-- [ ] Đã ghi baseline, worktree và thay đổi có sẵn; chỉ sửa phạm vi được giao/duyệt, không mở rộng hoặc ghi đè thay đổi của người khác.
-- [ ] Task cần plan đã có phê duyệt tương ứng; các sai khác được nêu và duyệt trước khi triển khai phần bị ảnh hưởng.
-- [ ] Giữ nguyên API/DB/export contract và quyền truy cập trừ thay đổi đã được duyệt; Backend CommonJS, Frontend ESM, naming, formatting và cấu trúc đúng Mục 2–3.
-- [ ] Code rõ ràng, không thêm dependency/abstraction/refactor không cần thiết; các tầng có trách nhiệm đúng.
-- [ ] Đã kiểm tra validation, quyền truy cập, lỗi, bảo mật, loading/empty/error, edge cases và regression liên quan.
-- [ ] Đã kiểm tra `git status --short`, staged/unstaged/untracked; đối chiếu toàn bộ diff (kể cả file mới và file xóa) với baseline/phạm vi; không động vào worktree khác.
-- [ ] Đã chạy kiểm tra phù hợp: `git diff --check`, `git diff --cached --check` nếu có staged changes; `node --check` với JS Backend phù hợp; lint/build/test theo scripts hiện có. Không ghi pass nếu chưa chạy. Ghi rõ nếu không thể chạy và lý do.
-- [ ] Đã kiểm tra từng AC và bằng chứng; không giảm chất lượng test để pass; đã nêu rủi ro và kiểm thử chưa thực hiện.
-- [ ] Đã cập nhật tài liệu đúng thư mục, tên, ngày gốc; Code Review Guide ngắn, đúng đường dẫn/hàm/dòng, đủ file và rủi ro, có cách kiểm chứng. Không giải thích từng dòng.
-- [ ] Đã ghi trạng thái review độc lập nếu cần, các findings còn mở và quyết định cần người dùng đưa ra.
-- [ ] Đã báo cáo ngắn và dừng đúng mốc phê duyệt; chưa tự ý commit/merge/push hoặc tự xác nhận nghiệm thu.
+- [ ] Đã đọc rules, file mẫu và xử lý xung đột. Đã ghi baseline, worktree, thay đổi có sẵn và kiểm phạm vi/phê duyệt theo Mục 1.
+- [ ] Đã kiểm `git status --short` và toàn bộ diff đối chiếu baseline, gồm staged/unstaged/untracked, file thêm/xóa. Giữ thay đổi có sẵn và phạm vi worktree.
+- [ ] Đã kiểm kiến trúc, contract, naming/formatting theo Mục 2–3, cùng validation, quyền, bảo mật, trạng thái UI, lỗi, edge case và hồi quy.
+- [ ] Đã chạy `git diff --check`, `git diff --cached --check` nếu có staged changes, `node --check` khi sửa JS Backend và lint/build/test phù hợp. Ghi kết quả thực tế và lý do phần chưa chạy. Giữ chất lượng test.
+- [ ] Đã đối chiếu từng AC với bằng chứng, ghi rủi ro và phần chưa kiểm. Đã cập nhật tài liệu, Guide và trạng thái review độc lập, findings còn mở theo Mục 4.
+- [ ] Đã bàn giao, nêu quyết định cần người dùng và dừng đúng mốc theo Mục 1. Người dùng quyết định nghiệm thu.
 
 ### 5.2. Checklist nghiệm thu dành cho người dùng — Agent không tự đánh dấu
 
