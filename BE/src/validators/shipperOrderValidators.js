@@ -1,5 +1,6 @@
 const { body, query } = require("express-validator");
 const { idRule } = require("./adminOrderValidators");
+const { isCoordinates } = require("./coordinateValidators");
 
 const listRules = () => [
   query("scope").custom((value) => value === "available" || value === "mine"),
@@ -11,6 +12,12 @@ const destinationRules = () => [
   query("candidate").optional().isString().bail().isLength({ min: 1, max: 1024 }).not().isEmpty({ ignore_whitespace: true }),
 ];
 
+const directionsRules = () => [
+  idRule(),
+  body("origin").custom(isCoordinates),
+  body("destination").custom(isCoordinates),
+];
+
 const finishRules = () => [
   idRule(),
   body("target_status").custom((value) => value === "completed" || value === "delivery_failed"),
@@ -18,4 +25,4 @@ const finishRules = () => [
   body("cod_collected").optional().custom((value) => typeof value === "boolean"),
 ];
 
-module.exports = { listRules, destinationRules, finishRules };
+module.exports = { listRules, destinationRules, directionsRules, finishRules };

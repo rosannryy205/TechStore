@@ -2,6 +2,7 @@ const { Op } = require("sequelize");
 
 const { Order } = require("../../models");
 const { problem } = require("../orderStatusService");
+const { getRoute } = require("../vietmapRoutingService");
 const { getDeliveryCoordinates } = require("./shipperGeocodingService");
 
 const PAGE_SIZE = 20;
@@ -31,14 +32,16 @@ const getShipperOrders = async ({ actorId, scope, page = 1 }) => {
   };
 };
 
+const buildAccessibleOrderWhere = (orderId, actorId) => ({
+  id: orderId,
+  [Op.or]: [
+    { order_status: "shipping", shipper_id: null },
+    { order_status: "awaiting_receipt", shipper_id: actorId },
+  ],
+});
+
 const getShipperDestination = async ({ orderId, actorId, candidateId }) => {
-  const where = {
-    id: orderId,
-    [Op.or]: [
-      { order_status: "shipping", shipper_id: null },
-      { order_status: "awaiting_receipt", shipper_id: actorId },
-    ],
-  };
+  const where = buildAccessibleOrderWhere(orderId, actorId);
   const order = await Order.findOne({ where, attributes: ["address"] });
   if (!order) throw problem("Không tìm thấy đơn hàng.", 404, "NOT_FOUND");
 
@@ -51,4 +54,18 @@ const getShipperDestination = async ({ orderId, actorId, candidateId }) => {
   return result;
 };
 
-module.exports = { getShipperOrders, getShipperDestination };
+const getShipperDirections = async ({ orderId, actorId, origin, destination }) => {
+  const where = buildAccessibleOrderWhere(orderId, actorId);
+  const order = await Order.findOne({ where, attributes: ["id"] });
+  if (!order) throw problem("Không tìm thấy đơn hàng.", 404, "NOT_FOUND");
+
+  const result = await getRoute(origin, destination);
+
+  // Đơn có thể đã được Shipper khác nhận hoặc kết thúc trong lúc đợi dịch vụ bản đồ.
+  if (!(await Order.count({ where }))) {
+    throw problem("Không tìm thấy đơn hàng.", 404, "NOT_FOUND");
+  }
+  return result;
+};
+
+module.exports = { getShipperOrders, getShipperDestination, getShipperDirections };

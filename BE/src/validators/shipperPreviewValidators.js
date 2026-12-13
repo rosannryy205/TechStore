@@ -1,10 +1,5 @@
 const { body, validationResult } = require("express-validator");
-
-const isCoordinates = (coordinates) => {
-  const { latitude, longitude } = coordinates ?? {};
-  return Number.isFinite(latitude) && Math.abs(latitude) <= 90
-    && Number.isFinite(longitude) && Math.abs(longitude) <= 180;
-};
+const { isCoordinates } = require("./coordinateValidators");
 
 const directionsRules = [
   body("origin").custom(isCoordinates),

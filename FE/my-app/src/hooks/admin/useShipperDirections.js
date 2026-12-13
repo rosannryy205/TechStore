@@ -31,12 +31,12 @@ export function useShipperDirections(destination) {
     try {
       const route = await shipperPreviewService.getDirections(origin, destination, signal);
       if (!signal.aborted) {
-        setDirections({ ...route, originLabel });
+        setDirections({ ...route, origin, originLabel });
         setStatus("idle");
       }
     } catch (error) {
       if (!signal.aborted) {
-        setErrorMessage(error.status === 429
+        setErrorMessage(error.status === 422 || error.status === 429
           ? error.message
           : DIRECTIONS_ERRORS[error.status] ?? "Chưa lấy được tuyến đường. Hãy thử lại.");
         setStatus("idle");
