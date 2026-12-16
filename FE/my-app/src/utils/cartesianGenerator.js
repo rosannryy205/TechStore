@@ -14,7 +14,7 @@ export function generateVariantMatrix(selectedAttributesMap, existingVariants = 
     }));
   });
 
-  // Cartesian product algorithm
+  // Bắt đầu với một tổ hợp rỗng để mỗi vòng nối thêm đúng một giá trị của chiều tiếp theo. Số dòng bằng tích số lựa chọn.
   const cartesianProduct = (arrays) => {
     return arrays.reduce((acc, currArray) => {
       const newAcc = [];
@@ -24,7 +24,7 @@ export function generateVariantMatrix(selectedAttributesMap, existingVariants = 
         });
       });
       return newAcc;
-    }, [[]]); // Start with array containing an empty combination
+    }, [[]]);
   };
 
   const combinations = cartesianProduct(optionsArrays);
@@ -35,9 +35,8 @@ export function generateVariantMatrix(selectedAttributesMap, existingVariants = 
     const attrValuesStr = combination.map(c => c.value.replace(/\s+/g, '')).join('-');
     const defaultSku = `${productName.replace(/\s+/g, '-').toUpperCase()}-${attrValuesStr}`.replace(/[^A-Z0-9-]/g, '');
 
-    // Check if this combination already exists
+    // Ghép theo ID thuộc tính và giá trị, độc lập với thứ tự. Khi bỏ một chiều, nhiều dòng cũ có thể khớp và dòng đầu tiên được giữ.
     const existing = existingVariants.find(v => {
-      // Find if every attribute in combination exactly matches the variant's attributes
       if (!v.attributes && !v.attributeValues) return false;
       const vAttrs = v.attributes || v.attributeValues; // Check for both formatted and raw structures
       

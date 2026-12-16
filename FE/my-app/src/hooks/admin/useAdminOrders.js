@@ -119,6 +119,7 @@ export function useAdminOrders() {
   const handleQuickAdvance = (order) => order.next_status && mutate(() => adminOrderService.updateStatus(order.id, order.order_status, order.next_status), "Đã cập nhật trạng thái đơn hàng.");
   const handleConfirmCancel = async (reason) => {
     if (!selectedOrder) return;
+    // Khi chưa biết máy chủ đã hủy hay chưa, giữ cả mã và trạng thái gốc để thử lại. Đổi lý do tạo yêu cầu mới.
     if (!cancelRequest.current || cancelRequest.current.reason !== reason) cancelRequest.current = { reason, request_id: crypto.randomUUID(), expected_status: selectedOrder.order_status };
     const succeeded = await mutate(async () => {
       try { return await adminOrderService.cancel(selectedOrder.id, cancelRequest.current); }

@@ -24,6 +24,7 @@ const requireAuth = async (req, res, next) => {
   }
 
   try {
+    // JWT chỉ xác nhận danh tính. Đọc lại quyền và trạng thái để áp dụng thay đổi tài khoản ngay ở yêu cầu kế tiếp.
     const user = await User.findByPk(payload.userId, {
       attributes: ["id", "role", "status"],
     });
@@ -32,6 +33,7 @@ const requireAuth = async (req, res, next) => {
     req.user = { id: user.id, role: user.role, status: user.status };
     return next();
   } catch (error) {
+    // Lỗi truy vấn cũng đi qua đây. Chỉ xóa cookie khi đã xác định phiên hoặc tài khoản không còn hợp lệ.
     if (error.statusCode === 401 || error.code === "ACCOUNT_LOCKED") {
       clearAuthCookie(res);
     }

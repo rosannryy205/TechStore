@@ -194,6 +194,7 @@ async function createReview({
     // Kiểm tra user đã mua sản phẩm (bất kỳ variant nào).
     const purchased = await hasPurchasedProduct(userId, productId, t);
 
+    // Đơn đã hoàn tất với bất kỳ biến thể nào của sản phẩm chỉ xác nhận việc mua. Đánh giá vẫn chờ duyệt kể cả khi đã mua.
     const review = await Review.create(
       {
         product_id: productId,
@@ -288,8 +289,7 @@ async function updateReviewStatus({ reviewId, status }) {
 }
 
 /**
- * Tăng/giảm like_count của review.
- * - Giữ đơn giản: tăng 1 mỗi lần gọi (không dùng bảng like riêng).
+ * Mỗi lần gọi tăng một lượt thích. Không lưu người thích nên gọi lại vẫn tăng số đếm.
  */
 async function toggleLike({ reviewId }) {
   return sequelize.transaction(async (transaction) => {
@@ -304,6 +304,7 @@ async function toggleLike({ reviewId }) {
       throw err;
     }
 
+    // Khóa dòng đến khi lưu để hai lượt thích đồng thời không đọc cùng một số đếm rồi ghi đè nhau.
     review.like_count = (review.like_count || 0) + 1;
     await review.save({ fields: ["like_count"], transaction });
 

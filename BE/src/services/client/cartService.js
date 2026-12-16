@@ -14,6 +14,7 @@ const {
   buildAttributeInclude,
 } = require("../../utils/variantHelper");
 
+// Các thao tác ghi và đặt hàng cùng khóa dòng giỏ trước khi đọc các món, tránh sửa giỏ giữa lúc chốt đơn và xóa món.
 const findCartForUpdate = (userId, transaction) =>
   Cart.findOne({
     where: { user_id: userId },
@@ -160,6 +161,7 @@ async function addToCart({ userId, productId, variantId, quantity = 1 }) {
     }
 
     // cộng dồn nếu item đã có
+    // Giỏ chưa giữ hàng. Khi thêm cùng SKU, kiểm tra tổng số lượng cũ và mới rồi kiểm lại tồn kho lúc đặt đơn.
     const [item, created] = await CartItem.findOrCreate({
       where: { cart_id: cart.id, product_variant_id: variantId },
       defaults: {

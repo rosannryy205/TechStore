@@ -11,6 +11,7 @@ const buildVietmapUrl = (path, parameters, apiKey) => {
   const entries = parameters instanceof URLSearchParams
     ? parameters.entries()
     : Object.entries(parameters ?? {});
+  // Tuyến đường dùng nhiều tham số point theo thứ tự đi. Ghi đè cùng khóa sẽ làm mất điểm xuất phát.
   for (const [key, value] of entries) {
     searchParams.append(key, String(value));
   }
@@ -22,6 +23,7 @@ const requestVietmapJson = async (path, parameters, apiKey) => {
   const url = buildVietmapUrl(path, parameters, apiKey);
 
   let response;
+  // URL chứa khóa dịch vụ và có thể có tọa độ. Chặn chuyển hướng và chỉ chuyển lỗi đã chuẩn hóa cho tầng gọi.
   try {
     response = await fetch(url, {
       redirect: "error",

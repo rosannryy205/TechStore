@@ -15,6 +15,7 @@ const updateDeliveryAccess = async ({ adminId, accountId, grantApproval }) => se
   const account = await User.findByPk(accountId, { attributes: ACCESS_FIELDS, transaction, lock: transaction.LOCK.UPDATE });
   if (!account) throw problem("Không tìm thấy tài khoản.", 404, "NOT_FOUND");
 
+  // Giá trị false là thu hồi quyền duyệt của Staff. Chỉ khi thiếu trường này mới đi vào nhánh gán vai trò Shipper.
   if (grantApproval !== undefined) {
     if (account.role !== "staff") throw problem("Quyền duyệt chỉ cấp hoặc thu hồi cho Staff.");
     await account.update({ can_approve_orders: grantApproval }, { transaction });

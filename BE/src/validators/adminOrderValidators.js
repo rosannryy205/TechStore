@@ -3,6 +3,7 @@ const { STATUSES } = require("../services/orderStatusService");
 
 const idRule = () => param("id").isInt({ min: 1 }).toInt();
 const statusRules = () => [idRule(), body("expected_status").isIn(STATUSES), body("target_status").isIn(["confirmed", "processing", "shipping"])];
+// Cả khách và quản trị đều phải gửi mã yêu cầu để nhận diện lần thử lại. Route quản trị truyền true để bắt buộc ghi lý do hủy.
 const cancelRules = (operator = false) => [
   idRule(), body("request_id").isString().isLength({ min: 8, max: 64 }).matches(/^[a-zA-Z0-9_-]+$/),
   body("expected_status").isIn(STATUSES),
@@ -19,6 +20,7 @@ const listRules = () => [
   query("dateRange").optional().isIn(["all", "today", "7days", "30days"]),
   query("sortBy").optional().isIn(["newest", "oldest", "total_desc", "total_asc"]),
 ];
+// Duyệt hàng loạt dừng ở processing. Bước bàn giao sang shipping phải đi qua thao tác trên từng đơn.
 const bulkRules = () => [
   body("target_status").isIn(["confirmed", "processing"]),
   body("orders").isArray({ min: 1, max: 8 }).custom((orders) => new Set(orders.map((item) => String(item.id))).size === orders.length),

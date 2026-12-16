@@ -17,6 +17,7 @@ function toLatLngPoint(coord) {
   return isValidLatLng(point) ? point : null;
 }
 
+// Công thức Haversine đo khoảng cách trên mặt cầu giữa hai lần định vị, không tính theo chiều dài đường đi.
 export function calculateDistanceMeters(pointA, pointB) {
   if (!isValidLatLng(pointA) || !isValidLatLng(pointB)) return Infinity;
 
@@ -33,6 +34,7 @@ export function calculateDistanceMeters(pointA, pointB) {
 export function distancePointToSegmentMeters(point, segStart, segEnd) {
   if (!isValidLatLng(point) || !isValidLatLng(segStart) || !isValidLatLng(segEnd)) return Infinity;
 
+  // Lấy GPS làm gốc, đổi sang mét trên mặt phẳng cục bộ. Hệ số cos hiệu chỉnh độ dài một độ kinh theo vĩ độ.
   const cosLat = Math.cos(point.latitude * RAD_PER_DEG);
   const ax = (segStart.longitude - point.longitude) * RAD_PER_DEG * EARTH_RADIUS_METERS * cosLat;
   const ay = (segStart.latitude - point.latitude) * RAD_PER_DEG * EARTH_RADIUS_METERS;
@@ -44,10 +46,12 @@ export function distancePointToSegmentMeters(point, segStart, segEnd) {
   const lenSq = dx * dx + dy * dy;
   if (lenSq === 0) return Math.hypot(ax, ay);
 
+  // Giới hạn hình chiếu trong đoạn đường để điểm nằm ngoài hai đầu được đo tới đầu gần nhất.
   const t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / lenSq));
   return Math.hypot(ax + t * dx, ay + t * dy);
 }
 
+// Đo tới đoạn gần nhất của tuyến GeoJSON. Dữ liệu lỗi trả Infinity nên cũng có thể kích hoạt tìm lại tuyến.
 export function distancePointToRouteMeters(point, geometry) {
   const coordinates = geometry?.type === "LineString" ? geometry.coordinates : null;
   if (!isValidLatLng(point) || !Array.isArray(coordinates) || coordinates.length === 0) {

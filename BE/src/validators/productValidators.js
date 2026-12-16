@@ -67,6 +67,7 @@ const createProductRules = () => {
     body("category_id").isInt().withMessage("Danh mục không hợp lệ"),
     body("brand_id").isInt().withMessage("Thương hiệu không hợp lệ"),
     body("description").notEmpty().withMessage("Mô tả không được để trống"),
+    // Với multipart, bước này chỉ thử phân tích chuỗi JSON. Giá và tồn kho từng biến thể chưa được kiểm tra ở đây.
     body("variants")
       .optional()
       .custom((value) => {

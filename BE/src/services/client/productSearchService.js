@@ -32,6 +32,7 @@ const SORTS = {
 const effectivePrice = (alias) =>
   `CASE WHEN ${alias}.sale_price > 0 AND ${alias}.sale_price < ${alias}.price THEN ${alias}.sale_price ELSE ${alias}.price END`;
 // Q16: ưu đãi của Variant active vẫn có ý nghĩa khi hết hàng; không lọc stock ở đây.
+// Nhãn khuyến mãi xét mọi biến thể đang hoạt động, kể cả biến thể hết hàng hoặc khác biến thể quyết định giá hiển thị.
 const hasSale =
   "EXISTS (SELECT 1 FROM product_variants sale WHERE sale.product_id = p.id AND sale.status = 1 AND sale.sale_price > 0 AND sale.sale_price < sale.price)";
 
@@ -141,6 +142,7 @@ async function getProductPage({
         ],
         order: [[{ model: ProductImage, as: "images" }, "id", "ASC"]],
       });
+      // Truy vấn theo danh sách ID không giữ thứ tự xếp hạng. Tra cứu bằng ID rồi duyệt lại rows để giữ thứ tự của trang SQL.
       const byId = new Map(
         transformProducts(products).map((product) => [
           Number(product.id),

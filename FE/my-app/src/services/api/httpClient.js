@@ -23,6 +23,7 @@ export async function httpRequest(endpoint, { notifySessionRejection = true, ...
   const payload = await response.json().catch(() => ({}));
 
   if (!response.ok) {
+    // 403 do thiếu quyền vẫn giữ phiên. Chỉ báo mất phiên với 401 hoặc tài khoản bị khóa, trừ yêu cầu đã hủy hoặc đã tắt thông báo.
     const isSessionRejected = response.status === 401
       || (response.status === 403 && payload?.code === "ACCOUNT_LOCKED");
     if (notifySessionRejection && isSessionRejected && !options.signal?.aborted && typeof window !== "undefined") {

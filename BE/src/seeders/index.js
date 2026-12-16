@@ -77,6 +77,7 @@ async function runSeeder() {
     await sequelize.authenticate();
     await sequelize.sync();
 
+    // Dọn dữ liệu diễn ra trước khi chuẩn bị ảnh và tạo bản ghi mẫu. Không có giao dịch chung để khôi phục dữ liệu cũ nếu bước sau lỗi.
     if (isFresh) {
       await clearExistingData();
     }

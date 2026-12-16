@@ -7,6 +7,7 @@ export function useShipperDestination(order) {
   const [revision, setRevision] = useState(0);
   const [selection, setSelection] = useState(null);
   const [snapshot, setSnapshot] = useState(null);
+  // Gợi ý thuộc một đơn và địa chỉ cụ thể. Đổi địa chỉ làm mất hiệu lực lựa chọn cũ dù ID đơn không đổi.
   const orderKey = orderId && address ? JSON.stringify([orderId, address]) : null;
   const candidate = selection?.orderKey === orderKey ? selection.candidate : undefined;
   const key = orderKey ? JSON.stringify([orderKey, candidate, revision]) : null;

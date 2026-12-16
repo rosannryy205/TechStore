@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 
+// Màn hình dùng dữ liệu mẫu. Sửa số lượng chỉ đổi state tại đây, không cập nhật tồn kho mà Backend dùng khi đặt hàng.
 const MOCK_INVENTORY = [
   { id: 1, sku: "IP15-PM-256", name: "iPhone 15 Pro Max 256GB", stock: 45, minStock: 10, status: "In Stock" },
   { id: 2, sku: "MAC-AIR-M2", name: "MacBook Air M2 8GB/256GB", stock: 12, minStock: 15, status: "Low Stock" },

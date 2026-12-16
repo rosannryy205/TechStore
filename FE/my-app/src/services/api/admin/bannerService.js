@@ -21,6 +21,7 @@ function saveLocalBanners(banners) {
   }
 }
 
+// Khi API lỗi, các thao tác có thể trả kết quả từ dữ liệu cục bộ. Thông báo thành công trên trình duyệt chưa xác nhận máy chủ đã lưu.
 export const bannerService = {
   /**
    * Lấy danh sách banner (hỗ trợ phân trang, lọc vị trí)

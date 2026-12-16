@@ -18,6 +18,7 @@ const directionsRules = () => [
   body("destination").custom(isCoordinates),
 ];
 
+// Chỉ yêu cầu lý do khi giao thất bại. Service đọc phương thức thanh toán của đơn để quyết định có bắt buộc xác nhận thu COD hay không.
 const finishRules = () => [
   idRule(),
   body("target_status").custom((value) => value === "completed" || value === "delivery_failed"),

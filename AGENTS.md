@@ -55,6 +55,26 @@
 - **Review Agent:** đọc bằng chứng độc lập theo Mục 4.2, mặc định không sửa source; không chỉ đọc báo cáo Coding Agent.
 - Có thể dùng cùng model ở các phiên riêng. Không gọi tự review là review độc lập. Người dùng duyệt plan/mốc và quyết định nghiệm thu.
 
+### 1.7. Tự động chọn và sử dụng Skill
+
+Thực hiện trước mỗi nhiệm vụ, kể cả khi người dùng không nêu tên Skill. Khi đổi phạm vi hoặc chuyển mốc, kiểm tra lại phần liên quan.
+
+1. **Khám phá.** Sau khi xác minh worktree theo Mục 1.1, xem danh mục Skill của phiên và các nguồn mà nền tảng hỗ trợ. Đối chiếu phạm vi dự án (kể cả thư mục con đang làm), người dùng, hệ thống và plugin. Dùng API liệt kê nếu có. Với nguồn tệp, giải đường dẫn theo bảng đường dẫn của phiên và chỉ tìm `SKILL.md` trong các thư mục Skill được hỗ trợ (ví dụ `.agents/skills/`, `BE/.agents/skills/`, `~/.agents/skills/`, `~/.codex/skills/` khi có). Phân biệt tệp có trên đĩa với Skill được phép dùng trong phiên. Gộp các đường dẫn trỏ cùng bản, giữ riêng namespace và phiên bản khác nhau.
+2. **Chọn.** Đối chiếu mục tiêu, tầng bị tác động, công nghệ và rủi ro với tên, mô tả và điều kiện áp dụng. Khi thiếu mô tả, chỉ đọc metadata của ứng viên. Tôn trọng Skill người dùng chỉ định. Tự chọn bộ nhỏ nhất bao phủ công việc, ưu tiên chuyên biệt hơn tổng quát và kết hợp theo thứ tự phụ thuộc. Dùng bảng dưới để tìm theo năng lực, không coi đó là tên Skill đã cài.
+3. **Đọc và thực hiện.** Mở `SKILL.md` đã chọn qua đúng nguồn cung cấp. Đọc các tham chiếu bắt buộc theo nhánh áp dụng, giải đường dẫn tương đối từ thư mục Skill hoặc định danh tài nguyên do nền tảng cấp. Tái sử dụng nội dung đã nạp nếu cùng bản. Không tải hàng loạt. Làm theo quy trình chuyên môn. Kiểm tra điều kiện và tác động rồi chạy công cụ, script cần thiết trong phạm vi cho phép. Đối chiếu kết quả với tiêu chí của task.
+4. **Xử lý xung đột.** Theo thứ bậc chỉ dẫn của nền tảng và Mục 1.1–1.4. Skill không cấp quyền cài đặt, sửa ngoài phạm vi, gửi dữ liệu, thao tác Git hay bỏ qua duyệt. Ưu tiên chỉ dẫn cấp cao hơn khi Skill xung đột. Khi hai Skill cùng cấp khác cách làm, chọn quy trình sát nhiệm vụ hơn nếu tương thích với chỉ dẫn cấp trên. Nếu còn mâu thuẫn bắt buộc chưa giải quyết được, dừng riêng phần đó và nêu hai quy tắc để xin quyết định theo Mục 1.1.
+5. **Dự phòng.** Nếu thiếu Skill phù hợp, không đọc được tài nguyên hoặc thiếu công cụ, thử nguồn hợp lệ khác rồi dùng quy trình kỹ thuật của dự án cho phần có thể làm. Chỉ dừng phần thực sự bị chặn bởi yêu cầu bắt buộc. Chỉ dùng tên đã xác minh. Tự truy cập khi được hỗ trợ, không tự cài thêm.
+6. **Bàn giao.** Với nhiệm vụ quan trọng, tóm tắt nguồn và nhóm Skill phát hiện, tên đã chọn và lý do, bước thực sự đã áp dụng kèm bằng chứng. Chỉ ghi đã dùng khi đã đọc hướng dẫn và thực hiện bước tương ứng. Nêu phần thiếu hỗ trợ, xung đột đáng kể, cách xử lý và giới hạn kiểm chứng trong báo cáo hiện có. Nếu không có Skill phù hợp, ghi rõ phần đã làm theo quy trình chuẩn.
+
+| Công việc | Năng lực cần tìm |
+| --- | --- |
+| Giao diện, trải nghiệm, hiệu năng FE | Thiết kế, khả năng tiếp cận, React, đo hiệu năng theo vấn đề thực tế |
+| API, dữ liệu, phân quyền | Express, hợp đồng API, MySQL/Sequelize, giao dịch, bảo mật |
+| Chẩn đoán, kiểm thử, review | Tái hiện lỗi, kiểm thử hồi quy, QA, đánh giá diff và rủi ro |
+| Tài liệu, kiến trúc, Git | Viết hướng dẫn Agent, mô hình miền, quyết định kiến trúc, quy trình Git |
+
+Ví dụ khi sửa lỗi giỏ hàng, tìm năng lực chẩn đoán trước, xác định lỗi nằm ở hook hay giao dịch rồi chọn hướng dẫn tương ứng và kiểm thử hồi quy. Nếu chỉ bổ sung comment, kiểm tra diff và tính tương đương của mã thực thi. Việc đọc file xác thực không tự mở rộng phạm vi sang sửa quyền.
+
 ## 2. Công nghệ và ranh giới kiến trúc
 
 | Khu vực | Công nghệ và nguyên tắc |
