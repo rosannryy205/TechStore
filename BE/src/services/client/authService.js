@@ -18,7 +18,7 @@ const buildJwt = ({ userId }) => {
  * - Validate email/password
  * - Sign JWT
  */
-const loginService = async ({ email, password }) => {
+const loginService = async ({ email, password, allowedRoles }) => {
   // Email/password đã được validate bởi express-validator ở router
   const normalizedEmail = email.trim().toLowerCase();
 
@@ -41,6 +41,13 @@ const loginService = async ({ email, password }) => {
   }
 
   assertActiveAccount(user);
+  if (!Array.isArray(allowedRoles) || !allowedRoles.includes(user.role)) {
+    throw Object.assign(new Error("Tài khoản không có quyền đăng nhập tại đây."), {
+      statusCode: 403,
+      code: "LOGIN_ROLE_FORBIDDEN",
+    });
+  }
+
   const token = buildJwt({ userId: user.id });
 
   return {

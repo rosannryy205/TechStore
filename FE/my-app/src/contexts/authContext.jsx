@@ -44,7 +44,11 @@ export function AuthProvider({ children }) {
 
     try {
       const payload = await httpRequest("/api/auth/me", { signal: controller.signal });
-      if (!controller.signal.aborted) setUser(payload?.data?.user ?? null);
+      if (!controller.signal.aborted) {
+        const sessionUser = payload?.data?.user ?? null;
+        setUser(sessionUser);
+        return sessionUser;
+      }
     } catch {
       if (!controller.signal.aborted) setUser(null);
     } finally {
@@ -99,4 +103,10 @@ export function useAuth() {
     throw new Error("useAuth must be used within AuthProvider");
   }
   return ctx;
+}
+
+export function useCustomerAuth() {
+  const auth = useAuth();
+  const user = auth.user?.role === "customer" ? auth.user : null;
+  return { ...auth, user, isAuthenticated: Boolean(user) };
 }

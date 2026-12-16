@@ -1,13 +1,13 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { useAuth } from "@/contexts/authContext";
+import { useCustomerAuth } from "@/contexts/authContext";
 import { cartService } from "@/services/api/client/cartService";
 import defaultProductImage from "@/assets/product.jpg";
 
 const EMPTY_CART_ITEMS = [];
 
 export function useCart() {
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading } = useCustomerAuth();
   const userId = user?.id;
   const navigate = useNavigate();
 

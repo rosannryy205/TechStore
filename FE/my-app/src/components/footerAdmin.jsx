@@ -1,12 +1,12 @@
 
 import { Link } from "react-router-dom";
 import { handleNavigationLinkClick } from "@/utils/scroll";
+import { TechStoreAdminBrand } from "./common/techStoreBrand";
 
 /* ═══════════════════════════════════════════════════════════════
    HẰNG SỐ & DỮ LIỆU
    ═══════════════════════════════════════════════════════════════ */
 const SF_TEXT = "SF Pro Text, system-ui, -apple-system, sans-serif";
-const SF_DISPLAY = "SF Pro Display, system-ui, -apple-system, sans-serif";
 
 const CURRENT_VERSION = "v1.0.0";
 
@@ -90,28 +90,10 @@ export default function FooterAdmin() {
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
             {/* Left: system name + version */}
             <div className="flex items-center gap-3">
-              <span className="inline-flex items-center justify-center w-6.5 h-6.5 rounded-7px bg-[#0066cc] shrink-0">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
-                  <path
-                    d="M13 3L4 14h7l-2 7 9-11h-7l2-7z"
-                    fill="white"
-                    stroke="white"
-                    strokeWidth="1"
-                    strokeLinejoin="round"
-                  />
-                </svg>
+              <TechStoreAdminBrand />
+              <span className="hidden sm:inline-block text-[11px] font-normal tracking-[-0.12px] text-[#7a7a7a]">
+                {CURRENT_VERSION}
               </span>
-              <div className="flex items-baseline gap-2 min-w-0">
-                <span
-                  className="text-[15px] font-semibold tracking-[-0.224px] text-[#1d1d1f] truncate"
-                  style={{ fontFamily: SF_DISPLAY }}
-                >
-                  Hệ thống quản trị TechStore
-                </span>
-                <span className="hidden sm:inline-block text-[11px] font-normal tracking-[-0.12px] text-[#7a7a7a]">
-                  {CURRENT_VERSION}
-                </span>
-              </div>
             </div>
 
             {/* Right: status chips */}

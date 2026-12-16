@@ -1,12 +1,12 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { useAuth } from "@/contexts/authContext";
+import { useCustomerAuth } from "@/contexts/authContext";
 import { orderService } from "@/services/api/client/orderService";
 
 export function useCheckout() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, loading: isAuthLoading } = useAuth();
+  const { user, loading: isAuthLoading } = useCustomerAuth();
 
   const { cartItems, cartTotal, userId } = location.state || {};
   const currentUserId = user?.id;

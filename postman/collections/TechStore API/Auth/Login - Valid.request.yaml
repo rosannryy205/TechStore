@@ -1,8 +1,8 @@
 $kind: http-request
-name: 'Login - Valid'
+name: 'Internal Login - Valid'
 order: 1000
 method: POST
-url: 'http://localhost:3000/api/auth/login'
+url: 'http://localhost:3000/api/admin/auth/login'
 headers:
   - key: Content-Type
     value: application/json
@@ -10,8 +10,8 @@ body:
   type: json
   content: |-
     {
-      "email": "admin@techstore.com",
-      "password": "123456"
+      "email": "{{internal_login_email}}",
+      "password": "{{internal_login_password}}"
     }
 scripts:
   - type: afterResponse
@@ -30,11 +30,10 @@ scripts:
       });
       pm.test("Response has user object", function () {
         const json = pm.response.json();
-        pm.expect(json).to.have.property("user");
-        pm.expect(json.user).to.be.an("object");
+        pm.expect(json.data.user).to.be.an("object");
       });
       pm.test("User has required fields", function () {
-        const user = pm.response.json().user;
+        const user = pm.response.json().data.user;
         pm.expect(user).to.have.property("id");
         pm.expect(user).to.have.property("email");
       });
@@ -43,12 +42,6 @@ scripts:
       if (cookies) {
         pm.collectionVariables.set("auth_cookie", cookies);
       }
-      // Try to save token if returned in body
-      const json = pm.response.json();
-      if (json.token) {
-        pm.collectionVariables.set("auth_token", json.token);
-      }
-      if (json.user && json.user.id) {
-        pm.collectionVariables.set("user_id", json.user.id);
-        pm.collectionVariables.set("user_role", json.user.role || "user");
-      }
+      const user = pm.response.json().data.user;
+      pm.collectionVariables.set("user_id", user.id);
+      pm.collectionVariables.set("user_role", user.role);

@@ -1,6 +1,6 @@
 import Notification from "@/components/notification";
 import { CommentSection } from "@/components/comments";
-import { useAuth } from "@/contexts/authContext";
+import { useCustomerAuth } from "@/contexts/authContext";
 import { SF_TEXT } from "@/constants/typography";
 import { useProductDetail } from "@/hooks/client/useProductDetail";
 import ProductGallery from "@/components/client/productDetail/ProductGallery";
@@ -10,7 +10,7 @@ import ProductDescription from "@/components/client/productDetail/ProductDescrip
 import RelatedProducts from "@/components/client/productDetail/RelatedProducts";
 
 export default function ProductDetail() {
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated } = useCustomerAuth();
   const detail = useProductDetail();
 
   if (detail.loading) {

@@ -1,9 +1,7 @@
 import { EyeIcon, EyeSlashIcon } from "@heroicons/react/24/outline";
 import { useState } from "react";
-import { useAuthModal } from "../contexts/authModalContext";
 
-export default function PasswordInput({ id, className, passwordLabel = "mật khẩu", ...inputProps }) {
-  const { isOpen } = useAuthModal();
+export default function PasswordInput({ id, className, passwordLabel = "mật khẩu", disabled = false, ...inputProps }) {
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
 
   const VisibilityIcon = isPasswordVisible ? EyeSlashIcon : EyeIcon;
@@ -13,6 +11,7 @@ export default function PasswordInput({ id, className, passwordLabel = "mật kh
       <input
         {...inputProps}
         id={id}
+        disabled={disabled}
         type={isPasswordVisible ? "text" : "password"}
         autoCapitalize="none"
         autoCorrect="off"
@@ -21,7 +20,7 @@ export default function PasswordInput({ id, className, passwordLabel = "mật kh
       />
       <button
         type="button"
-        disabled={!isOpen}
+        disabled={disabled}
         aria-label={`${isPasswordVisible ? "Ẩn" : "Hiện"} ${passwordLabel}`}
         aria-controls={id}
         onClick={() => setIsPasswordVisible((isVisible) => !isVisible)}

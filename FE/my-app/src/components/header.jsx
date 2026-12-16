@@ -2,10 +2,11 @@ import ProductSearchOverlay from "@/components/client/search/productSearchOverla
 import { useState, useEffect, useCallback } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useAuthModal } from "../contexts/authModalContext";
-import { useAuth } from "../contexts/authContext";
+import { useCustomerAuth } from "../contexts/authContext";
 import { cartService } from "@/services/api/client/cartService";
 import { categoryService } from "@/services/api/client/categoryService";
-import { SF_DISPLAY, SF_TEXT, MONO_TEXT } from "@/constants/typography";
+import { SF_TEXT, MONO_TEXT } from "@/constants/typography";
+import { TechStoreBrand } from "./common/techStoreBrand";
 import { handleNavigationLinkClick } from "@/utils/scroll";
 
 /* ─── SVG ICONS (Geometric & Restrained, 1.8px stroke) ─── */
@@ -187,7 +188,7 @@ export default function Header() {
   const [scrolled, setScrolled] = useState(false);
 
   const { openLogin } = useAuthModal();
-  const { user, isAuthenticated, logout } = useAuth();
+  const { user, isAuthenticated, logout } = useCustomerAuth();
 
   const [categories, setCategories] = useState([]);
   const [loadingCategories, setLoadingCategories] = useState(true);
@@ -302,35 +303,10 @@ export default function Header() {
           {/* ── 1. Restrained Architectural Brand Monogram ── */}
           <Link
             to="/"
-            className="flex items-center gap-2.5 xl:gap-3 text-[#18181B] no-underline shrink-0 group py-2"
+            className="inline-flex min-h-11 shrink-0 items-center rounded-lg no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0071e3]"
             aria-label="Trang chủ TechStore"
           >
-            <span className="relative inline-flex items-center justify-center w-8 h-8 rounded-xl bg-gradient-to-br from-[#3B82F6] to-[#2563EB] shadow-xs transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-105">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
-                <path
-                  d="M13 3L4 14h7l-2 7 9-11h-7l2-7z"
-                  fill="white"
-                  stroke="white"
-                  strokeWidth="1"
-                  strokeLinejoin="round"
-                />
-              </svg>
-              <span className="absolute inset-0 rounded-xl border border-white/25 pointer-events-none" />
-            </span>
-            <div className="flex flex-col text-left">
-              <span
-                className="text-[14px] xl:text-[15px] font-bold tracking-tight text-[#18181B] leading-none uppercase"
-                style={{ fontFamily: SF_DISPLAY }}
-              >
-                TechStore
-              </span>
-              <span
-                className="text-[10px] tracking-wider text-[#71717A] uppercase mt-0.5"
-                style={{ fontFamily: SF_TEXT }}
-              >
-                Flagship Store
-              </span>
-            </div>
+            <TechStoreBrand />
           </Link>
 
           {/* ── 2. Desktop Clean Horizontal Navigation & Warm Human Dropdowns ── */}

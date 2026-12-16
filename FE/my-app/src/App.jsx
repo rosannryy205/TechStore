@@ -15,6 +15,7 @@ import Checkout from "./pages/client/checkOut";
 import UserProfile from "./pages/client/userProfile";
 import OrderSuccess from "./pages/client/orderSuccess";
 import AdminDashboard from "./pages/admin/AdminDashboard";
+import InternalLogin from "./pages/admin/internalLogin";
 import ProductManagement from "./pages/admin/products/productManagement";
 import InventoryManagement from "./pages/admin/products/inventoryManagement";
 import AddProduct from "./pages/admin/products/addProduct";
@@ -28,11 +29,12 @@ import NotFound from "./pages/client/404";
 const ShipperPreview = import.meta.env.DEV ? lazy(() => import("./pages/admin/shipperPreview")) : null;
 const Shipper = lazy(() => import("./pages/client/shipper"));
 const DeliveryAccess = lazy(() => import("./pages/admin/deliveryAccess"));
+const InternalRegisterPreview = import.meta.env.DEV ? lazy(() => import("./pages/admin/internalRegisterPreview")) : null;
 
 /**
  * RequireAdmin — guard bảo vệ route admin.
  * - loading: đang check session => hiện Loading fullscreen.
- * - Chưa đăng nhập hoặc role không phải admin/staff => redirect về trang chủ.
+ * - Chưa đăng nhập hoặc không có vai trò quản trị => về cổng nội bộ.
  * - Ngược lại => render layout admin.
  */
 function RequireAdmin({ children }) {
@@ -44,16 +46,16 @@ function RequireAdmin({ children }) {
 
   const isStaff = user?.role === "admin" || user?.role === "staff";
   if (!isStaff) {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/admin/login" replace />;
   }
 
   return children;
 }
 
-function RequireRole({ role, children }) {
+function RequireRole({ role, children, fallback = "/" }) {
   const { user, loading } = useAuth();
   if (loading) return <Loading variant="fullscreen" size="medium" text="Đang kiểm tra phiên…" />;
-  return user?.role === role ? children : <Navigate to="/" replace />;
+  return user?.role === role ? children : <Navigate to={fallback} replace />;
 }
 
 function App() {
@@ -77,6 +79,14 @@ function App() {
               <Route path="*" element={<NotFound />} />
             </Route>
 
+            <Route path="/admin/login" element={<InternalLogin />} />
+            {InternalRegisterPreview && (
+              <Route path="/admin/register" element={(
+                <Suspense fallback={<Loading text="Đang mở mẫu đăng ký…" />}>
+                  <InternalRegisterPreview />
+                </Suspense>
+              )} />
+            )}
             <Route
               path="/admin"
               element={
@@ -111,7 +121,7 @@ function App() {
             </Route>
 
             <Route path="/shipper" element={(
-              <RequireRole role="shipper">
+              <RequireRole role="shipper" fallback="/admin/login">
                 <Suspense fallback={<Loading variant="fullscreen" text="Đang mở giao hàng…" />}>
                   <Shipper />
                 </Suspense>

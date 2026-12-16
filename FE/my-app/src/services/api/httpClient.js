@@ -5,7 +5,7 @@ export const AUTH_UNAUTHORIZED_EVENT = "auth:unauthorized";
 /**
  * Wrapper HTTP gọn gàng, tự động thêm credentials và parse json
  */
-export async function httpRequest(endpoint, options = {}) {
+export async function httpRequest(endpoint, { notifySessionRejection = true, ...options } = {}) {
   const url = endpoint.startsWith("http") ? endpoint : `${API_BASE_URL}${endpoint.startsWith("/") ? "" : "/"}${endpoint}`;
   
   const headers = { ...options.headers };
@@ -25,7 +25,7 @@ export async function httpRequest(endpoint, options = {}) {
   if (!response.ok) {
     const isSessionRejected = response.status === 401
       || (response.status === 403 && payload?.code === "ACCOUNT_LOCKED");
-    if (isSessionRejected && !options.signal?.aborted && typeof window !== "undefined") {
+    if (notifySessionRejection && isSessionRejected && !options.signal?.aborted && typeof window !== "undefined") {
       window.dispatchEvent(new window.CustomEvent(AUTH_UNAUTHORIZED_EVENT, { detail: payload }));
     }
 

@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { useAuth } from "@/contexts/authContext";
+import { useCustomerAuth } from "@/contexts/authContext";
 import { orderService } from "@/services/api/client/orderService";
 import { userService } from "@/services/api/client/userService";
 
@@ -13,7 +13,7 @@ export function useUserProfile() {
     loading: authLoading,
     logout,
     refreshMe,
-  } = useAuth();
+  } = useCustomerAuth();
 
   const [orders, setOrders] = useState([]);
   const [loadingOrders, setLoadingOrders] = useState(true);

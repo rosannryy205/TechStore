@@ -277,6 +277,7 @@ export default function Register() {
             <PasswordInput
               key={isOpen}
               id="register-password"
+              disabled={!isOpen}
               autoComplete="new-password"
               placeholder="Enter password"
               value={password}
@@ -317,6 +318,7 @@ export default function Register() {
             <PasswordInput
               key={isOpen}
               id="register-confirm-password"
+              disabled={!isOpen}
               autoComplete="new-password"
               passwordLabel="mật khẩu xác nhận"
               placeholder="Confirm password"

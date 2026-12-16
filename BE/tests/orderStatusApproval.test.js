@@ -96,7 +96,7 @@ test("chỉ Admin cấp tài khoản Shipper, tài khoản Shipper dùng API gia
   assert.equal((await api(grant, { user: 8, method: "PUT" })).status, 403);
   assert.equal((await api(grant, { method: "PUT" })).data.role, "shipper");
   assert.equal((await api("/api/orders", { user: 8, method: "POST", body: {} })).status, 403);
-  assert.equal((await api("/api/orders", { user: 8 })).status, 200);
+  assert.equal((await api("/api/orders", { user: 8 })).status, 403);
   assert.equal((await api("/api/cart", { user: 8 })).status, 403);
   assert.equal((await api("/api/shipper/orders?scope=available", { user: 8 })).status, 200);
 });

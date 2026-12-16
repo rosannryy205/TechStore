@@ -72,6 +72,7 @@ export default function AuthModal() {
       aria-modal="true"
       role="dialog"
       aria-label="Authentication"
+      inert={!isOpen}
     >
       {/* Close button – floating top-right */}
       <button

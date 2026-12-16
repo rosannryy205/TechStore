@@ -9,7 +9,7 @@ require("dotenv").config({ quiet: true });
 const database = `techstore_account_status_test_${process.pid}`;
 process.env.DB_NAME = database;
 process.env.JWT_SECRET = randomUUID();
-process.env.LOGIN_RATE_LIMIT_MAX = "20";
+process.env.LOGIN_RATE_LIMIT_MAX = "40";
 
 const { sequelize, Brand, Cart, CartItem, Category, Order, Product, ProductVariant, Review, User } = require("../src/models");
 
@@ -45,7 +45,7 @@ const createUser = (role = "customer", status = 1) => User.create({
   status,
 });
 
-const login = (email, password = PASSWORD) => request("/api/auth/login", {
+const login = (email, password = PASSWORD, endpoint = "/api/auth/login") => request(endpoint, {
   method: "POST",
   body: { email, password },
 });
@@ -77,7 +77,8 @@ const submitReview = (cookie) => {
 };
 
 const loginAndGetCookie = async (user) => {
-  const response = await login(user.email);
+  const endpoint = user.role === "customer" ? "/api/auth/login" : "/api/admin/auth/login";
+  const response = await login(user.email, PASSWORD, endpoint);
   assert.equal(response.status, 200);
   const payload = await response.json();
   assert.equal(payload.data.user.role, user.role);
@@ -176,6 +177,63 @@ test("AC-01 rejects locked accounts with the correct password", async () => {
     assert.equal(response.status, 403);
     assert.equal((await response.json()).code, "ACCOUNT_LOCKED");
     assert.equal(response.headers.get("set-cookie"), null);
+  }
+});
+
+test("Internal sign-in rejects a wrong password without issuing a cookie", async () => {
+  const user = await createUser("staff");
+  const response = await login(user.email, "WrongPassword123!", "/api/admin/auth/login");
+
+  assert.equal(response.status, 401);
+  assert.deepEqual(await response.json(), { success: false, message: "Invalid credentials" });
+  assert.equal(response.headers.get("set-cookie"), null);
+});
+
+test("Internal sign-in rejects locked Admin, Staff and Shipper accounts without issuing a cookie", async () => {
+  for (const role of ["admin", "staff", "shipper"]) {
+    const user = await createUser(role, 0);
+    const response = await login(user.email, PASSWORD, "/api/admin/auth/login");
+
+    assert.equal(response.status, 403);
+    const payload = await response.json();
+    assert.equal(payload.success, false);
+    assert.equal(payload.code, "ACCOUNT_LOCKED");
+    assert.equal(response.headers.get("set-cookie"), null);
+  }
+});
+
+test("Customer and internal sign-in issue cookies only for their authorized roles", async () => {
+  for (const role of ["admin", "staff", "shipper", "customer"]) {
+    const user = await createUser(role);
+    const cookie = await loginAndGetCookie(user);
+    const wrongEndpoint = role === "customer" ? "/api/admin/auth/login" : "/api/auth/login";
+    const response = await login(user.email, PASSWORD, wrongEndpoint);
+    assert.equal(response.status, 403);
+    assert.equal((await response.json()).code, "LOGIN_ROLE_FORBIDDEN");
+    assert.equal(response.headers.get("set-cookie"), null);
+    assert.equal((await request("/api/auth/me", { cookie })).status, 200);
+
+    if (role !== "customer") {
+      const results = await Promise.all([
+        request("/api/cart", { cookie }),
+        addCartItem(cookie),
+        request("/api/orders/my-orders", { cookie }),
+        request("/api/orders", { cookie }),
+        placeOrder(cookie),
+        request("/api/orders/1/cancel", { method: "PUT", cookie }),
+        updateProfile(cookie),
+        submitReview(cookie),
+        request("/api/reviews/1/like", { method: "POST", cookie }),
+      ]);
+      for (const result of results) {
+        assert.equal(result.status, 403);
+        assert.equal((await result.json()).code, "FORBIDDEN");
+      }
+    }
+
+    const logout = await request("/api/auth/logout", { method: "POST", cookie });
+    assert.equal(logout.status, 200);
+    assert.match(logout.headers.get("set-cookie"), /^auth_token=;/);
   }
 });
 

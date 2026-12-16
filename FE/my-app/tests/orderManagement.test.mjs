@@ -140,7 +140,7 @@ test("khách hủy bị 409 được tải lại trạng thái mới, vẫn gi�
   function ProfileHarness() { profile = useUserProfile(); return null; }
   router = createMemoryRouter([{ path: "/profile", element: React.createElement(ProfileHarness) }], { initialEntries: ["/profile"] });
   await act(async () => root.render(React.createElement(AuthProvider, null, React.createElement(RouterProvider, { router }))));
-  await respond(requests.at(-1), { data: { user: { id: 3, name: "Khách" } } });
+  await respond(requests.at(-1), { data: { user: { id: 3, name: "Khách", role: "customer" } } });
   await respond(requests.at(-1), { data: [order(1)] });
   await act(async () => profile.handleCancelOrder(1));
   let operation;
