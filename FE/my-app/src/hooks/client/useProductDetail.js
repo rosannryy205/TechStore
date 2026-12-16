@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { useAuth } from "@/contexts/authContext";
+import { useCustomerAuth } from "@/contexts/authContext";
 import { useAuthModal } from "@/contexts/authModalContext";
 import { productService } from "@/services/api/client/productService";
 import { cartService } from "@/services/api/client/cartService";
@@ -11,7 +11,7 @@ export function useProductDetail() {
   const productIdFromQuery = searchParams.get("id");
   const navigate = useNavigate();
 
-  const { isAuthenticated, loading: authLoading, refreshMe } = useAuth();
+  const { isAuthenticated, loading: authLoading, refreshMe } = useCustomerAuth();
   const { openLogin } = useAuthModal();
 
   const [product, setProduct] = useState(null);

@@ -2,6 +2,7 @@ const express = require("express");
 const router = express.Router();
 
 const requireAuth = require("../../middleware/requireAuth");
+const requireShoppingAccount = require("../../middleware/requireShoppingAccount");
 const requireAdmin = require("../../middleware/requireAdmin");
 const upload = require("../../middleware/upload");
 const {
@@ -35,6 +36,7 @@ router.get(
 router.post(
   "/",
   requireAuth,
+  requireShoppingAccount,
   upload.array("media", 5),
   createReviewRules(),
   handleValidationErrors,
@@ -65,6 +67,7 @@ router.put(
 router.post(
   "/:id/like",
   requireAuth,
+  requireShoppingAccount,
   likeReviewRules(),
   handleValidationErrors,
   likeReviewController,

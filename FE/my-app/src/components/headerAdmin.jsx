@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/authContext";
 import { useSidebar } from "../contexts/sidebarContext";
 import { handleNavigationLinkClick } from "@/utils/scroll";
+import { TechStoreAdminBrand, TechStoreAdminMark } from "./common/techStoreBrand";
 
 /* ═══════════════════════════════════════════════════════════════
    HẰNG SỐ & DỮ LIỆU
@@ -411,23 +412,6 @@ function SidebarItem({ item, active, activeHref, collapsed, onNavigate, onExpand
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   LOGO SVG (dùng lại nhiều chỗ)
-   ═══════════════════════════════════════════════════════════════ */
-function LogoIcon({ size = 15 }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-      <path
-        d="M13 3L4 14h7l-2 7 9-11h-7l2-7z"
-        fill="white"
-        stroke="white"
-        strokeWidth="1"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
-
-/* ═══════════════════════════════════════════════════════════════
    HEADER ADMIN
    Render cả Topbar (sticky, full-width) + Sidebar (fixed, trái)
    ─────────────────────────────────────────────────────────────
@@ -491,7 +475,7 @@ export default function HeaderAdmin() {
 
   const handleLogout = async () => {
     await logout();
-    navigate("/");
+    navigate("/admin/login", { replace: true });
   };
 
   /* Số thông báo chưa đọc */
@@ -544,20 +528,10 @@ export default function HeaderAdmin() {
           {/* ── Logo / brand ── */}
           <Link
             to="/admin/dashboard"
-            className="flex items-center gap-2 no-underline shrink-0"
+            className="inline-flex min-h-11 shrink-0 items-center rounded-lg no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0071e3]"
             aria-label="TechStore Admin — Trang chủ"
           >
-            <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-[#0066cc]">
-              <LogoIcon size={15} />
-            </span>
-            <span className="hidden sm:flex items-center gap-1.5 leading-none">
-              <span className="text-white text-[13px] font-semibold tracking-[0.3px] uppercase">
-                TechStore
-              </span>
-              <span className="inline-block rounded-full bg-[#0066cc] text-white text-[10px] font-semibold tracking-[0.2px] px-2 py-0.5 leading-none">
-                ADMIN
-              </span>
-            </span>
+            <TechStoreAdminBrand onDark compactOnMobile />
           </Link>
 
           {/* ── Search bar: tablet / desktop ── */}
@@ -813,24 +787,15 @@ export default function HeaderAdmin() {
             <Link
               to="/admin/dashboard"
               onClick={closeMobile}
-              className="flex items-center gap-2 no-underline flex-1 min-w-0"
+              aria-label="TechStore Admin — Trang chủ"
+              className="inline-flex min-h-11 flex-1 items-center rounded-lg no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0071e3]"
             >
-              <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-[#0066cc] shrink-0">
-                <LogoIcon size={15} />
-              </span>
-              <span className="text-white text-[13px] font-semibold tracking-[0.3px] uppercase truncate">
-                TechStore{" "}
-                <span className="text-[#2997ff]">Admin</span>
-              </span>
+              <TechStoreAdminBrand onDark />
             </Link>
           )}
 
           {/* Chỉ icon khi collapse */}
-          {collapsed && (
-            <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-[#0066cc]">
-              <LogoIcon size={15} />
-            </span>
-          )}
+          {collapsed && <TechStoreAdminMark />}
 
           {/* Mobile: nút đóng drawer */}
           {!collapsed && (

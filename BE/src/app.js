@@ -55,6 +55,7 @@ app.use("/api/register", registerRoutes);
 
 // Định nghĩa route auth (login/me/logout)
 app.use("/api/auth", authRoutes);
+app.use("/api/admin/auth", require("./routes/admin/authRoutes"));
 
 // Định nghĩa route cho giỏ hàng
 app.use("/api/cart", cartRoutes);

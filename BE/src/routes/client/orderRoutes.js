@@ -26,10 +26,10 @@ router.post(
 );
 
 // GET /api/orders hoặc /api/orders/my-orders — Lấy danh sách đơn hàng của user (yêu cầu đăng nhập)
-router.get("/my-orders", requireAuth, getMyOrdersController);
-router.get("/", requireAuth, getMyOrdersController);
+router.get("/my-orders", requireOrderAccess, getMyOrdersController);
+router.get("/", requireOrderAccess, getMyOrdersController);
 
 // PUT /api/orders/:id/cancel — Hủy đơn hàng (chỉ khi pending) (yêu cầu đăng nhập)
-router.put("/:id/cancel", requireAuth, cancelRules(), validate, cancelOrderController);
+router.put("/:id/cancel", requireOrderAccess, cancelRules(), validate, cancelOrderController);
 
 module.exports = router;

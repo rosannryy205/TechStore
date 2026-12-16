@@ -10,10 +10,10 @@ const {
  * Body: { email, password }
  * - Set JWT vào cookie httpOnly: auth_token
  */
-const loginController = async (req, res, next) => {
+const createLoginController = (allowedRoles) => async (req, res, next) => {
   try {
     const { email, password } = req.body || {};
-    const { token, user } = await authService.loginService({ email, password });
+    const { token, user } = await authService.loginService({ email, password, allowedRoles });
 
     res.cookie(AUTH_COOKIE_NAME, token, {
       ...getAuthCookieOptions(),
@@ -25,6 +25,9 @@ const loginController = async (req, res, next) => {
     return next(err);
   }
 };
+
+const loginController = createLoginController(["customer"]);
+const internalLoginController = createLoginController(["admin", "staff", "shipper"]);
 
 /**
  * POST /api/auth/logout
@@ -59,6 +62,7 @@ const meController = async (req, res, next) => {
 
 module.exports = {
   loginController,
+  internalLoginController,
   logoutController,
   meController,
 };

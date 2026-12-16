@@ -165,7 +165,7 @@ test("sau khi mất phiên, giỏ không hiển thị lại khi phản hồi cũ
   }
 
   await mountRoutes([{ path: "/cart", Component: CartPage }], "/cart");
-  await respond(requests.at(-1), { data: { user: { id: 1 } } });
+  await respond(requests.at(-1), { data: { user: { id: 1, role: "customer" } } });
   const cartRead = requests.at(-1);
   assert.ok(cartRead.url.endsWith("/api/cart"));
 
@@ -184,14 +184,14 @@ test("đổi tài khoản trong cùng tab ẩn ngay giỏ của tài khoản tr�
   }
 
   await mountRoutes([{ path: "/cart", Component: CartPage }], "/cart");
-  await respond(requests.at(-1), { data: { user: { id: 1 } } });
+  await respond(requests.at(-1), { data: { user: { id: 1, role: "customer" } } });
   await respond(requests.at(-1), {
     data: { items: [{ variant_id: 2, product: { name: "Sản phẩm tài khoản trước" } }] },
   });
   assert.equal(rootElement.textContent, "Sản phẩm tài khoản trước");
 
   await act(async () => { auth.refreshMe(); });
-  await respond(requests.at(-1), { data: { user: { id: 2 } } });
+  await respond(requests.at(-1), { data: { user: { id: 2, role: "customer" } } });
   assert.equal(rootElement.textContent, "Giỏ rỗng");
   await respond(requests.at(-1), {
     data: { items: [{ variant_id: 3, product: { name: "Sản phẩm tài khoản mới" } }] },
@@ -215,7 +215,7 @@ test("checkout mất phiên quay về giỏ và bỏ qua phản hồi đặt hà
     { pathname: "/checkout", state: { userId: 1, cartItems: [{ id: 7 }], cartTotal: 50000 } },
   );
   assert.equal(rootElement.textContent, "");
-  await respond(requests.at(-1), { data: { user: { id: 1 } } });
+  await respond(requests.at(-1), { data: { user: { id: 1, role: "customer" } } });
   assert.equal(rootElement.textContent, "Thông tin Checkout");
 
   await act(async () => {
@@ -257,7 +257,7 @@ test("checkout chuyển đúng ảnh theo mã biến thể sang trang xác nhậ
     { path: "/checkout", Component: CheckoutPage },
     { path: "/order-success", Component: OrderSuccess },
   ], "/cart");
-  await respond(requests.at(-1), { data: { user: { id: 1 } } });
+  await respond(requests.at(-1), { data: { user: { id: 1, role: "customer" } } });
   const cartItems = [7, 9].map((id) => ({
     variant_id: id,
     quantity: 1,
@@ -300,7 +300,7 @@ test("trang xác nhận đơn chỉ hiển thị cho chủ phiên đang đăng n
     { pathname: "/order-success", state: { order: { id: 7, user_id: 1, receiver_name: "Người nhận" } } },
   );
   assert.equal(rootElement.textContent, "");
-  await respond(requests.at(-1), { data: { user: { id: 1 } } });
+  await respond(requests.at(-1), { data: { user: { id: 1, role: "customer" } } });
   assert.match(rootElement.textContent, /Người nhận/);
 
   const denied = assert.rejects(cartService.getCart(), { status: 401 });

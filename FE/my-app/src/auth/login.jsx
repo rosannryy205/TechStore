@@ -48,14 +48,7 @@ export default function Login() {
       // 2) refresh user từ /me để cập nhật Header + user_profile
       await refreshMe();
 
-      const role = payload?.data?.user?.role;
-      if (role === "admin" || role === "staff") {
-        navigate("/admin/dashboard");
-      } else if (role === "shipper") {
-        navigate("/shipper");
-      } else {
-        navigate("/");
-      }
+      navigate("/");
     } catch (err) {
       setAlert({
         variant: "error",
@@ -130,6 +123,7 @@ export default function Login() {
           <PasswordInput
             key={isOpen}
             id="login-password"
+            disabled={!isOpen}
             autoComplete="current-password"
             placeholder="Enter password"
             value={password}

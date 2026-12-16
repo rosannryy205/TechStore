@@ -1,6 +1,6 @@
 import { useLocation, useNavigate } from "react-router-dom";
 import { useEffect } from "react";
-import { useAuth } from "@/contexts/authContext";
+import { useCustomerAuth } from "@/contexts/authContext";
 import { SF_TEXT } from "@/constants/typography";
 import OrderSuccessBanner from "@/components/client/orderSuccess/OrderSuccessBanner";
 import OrderItemsSummary from "@/components/client/orderSuccess/OrderItemsSummary";
@@ -10,7 +10,7 @@ export default function OrderSuccess() {
   const location = useLocation();
   const navigate = useNavigate();
   const { order, imagesByVariantId } = location.state || {};
-  const { user, loading: isAuthLoading } = useAuth();
+  const { user, loading: isAuthLoading } = useCustomerAuth();
   const canViewOrder = Boolean(user && order && order.user_id === user.id);
 
   useEffect(() => {

@@ -58,6 +58,10 @@ _Avoid_: Purchase, Transaction, Checkout session
 Vai trò do Admin cấp, phụ trách nhận Order từ trạng thái Shipping và xác nhận kết quả giao hàng.
 _Avoid_: Admin giao hàng, Staff giao hàng
 
+**Tài khoản nội bộ chờ phê duyệt**:
+Tài khoản đăng ký ở khu nội bộ đã xác thực quyền truy cập email, đang chờ Admin đối chiếu nhân sự và cấp vai trò. Tài khoản chưa có quyền đăng nhập hay thực hiện tác vụ.
+_Avoid_: Tài khoản bị khóa, Tài khoản đã kích hoạt
+
 **Delivery Claim** (Nhận đơn):
 Thao tác Shipper tự nhận trách nhiệm giao một Order ở trạng thái Đang giao. Thao tác chuyển Order sang Chờ nhận hàng và xác định Shipper phụ trách.
 
