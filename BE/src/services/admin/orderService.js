@@ -38,12 +38,14 @@ async function getOrders(filters = {}, canApprove) {
     if (fallback) where[Op.or].push({ id: Number(fallback[1]), order_code: { [Op.or]: [null, ""] } });
   }
   if (filters.dateRange && filters.dateRange !== "all") {
+    // Tính từ nửa đêm theo giờ Việt Nam và tính cả hôm nay, nên bộ lọc 7 ngày chỉ lùi 6 ngày lịch.
     const day = 86400000;
     const today = new Date(`${new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10)}T00:00:00+07:00`);
     const days = filters.dateRange === "7days" ? 7 : filters.dateRange === "30days" ? 30 : 1;
     where.created_at = { [Op.gte]: new Date(today.getTime() - (days - 1) * day) };
   }
   const limit = Number(filters.limit || 8);
+  // Tổng phân trang áp dụng bộ lọc hiện tại. Số đếm trên các tab lấy toàn bộ đơn để vẫn thấy các trạng thái khác.
   const [total, groups] = await Promise.all([
     Order.count({ where }),
     Order.findAll({ attributes: ["order_status", [fn("COUNT", col("id")), "count"]], group: ["order_status"], raw: true }),
@@ -70,6 +72,7 @@ async function getOrder(id, canApprove) {
   return order;
 }
 
+// Mỗi đơn có giao dịch riêng. Một đơn xung đột không hoàn tác các đơn đã duyệt, FE cần đọc kết quả từng dòng.
 async function bulkAdvance({ orders, targetStatus, actorId }) {
   const results = [];
   for (const order of orders) {

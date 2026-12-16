@@ -12,6 +12,7 @@ const {
 } = require("../../utils/variantHelper");
 
 const createProduct = async (data, files) => {
+  // Ghi sản phẩm, biến thể, thuộc tính và liên kết ảnh cùng giao dịch. Rollback chỉ hoàn tác dữ liệu SQL, ảnh Multer đã ghi vẫn nằm trên đĩa.
   const transaction = await sequelize.transaction();
   try {
     const { name, category_id, brand_id, description, status } = data;

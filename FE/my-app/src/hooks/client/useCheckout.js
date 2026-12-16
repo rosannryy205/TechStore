@@ -8,6 +8,7 @@ export function useCheckout() {
   const location = useLocation();
   const { user, loading: isAuthLoading } = useCustomerAuth();
 
+  // Khi quay lại từ lịch sử trình duyệt, giỏ có thể thuộc tài khoản cũ. Chờ xác thực xong mới quyết định chuyển về giỏ.
   const { cartItems, cartTotal, userId } = location.state || {};
   const currentUserId = user?.id;
   const isInvalidCart = !currentUserId || userId !== currentUserId || !cartItems || !cartTotal;
@@ -70,6 +71,7 @@ export function useCheckout() {
     try {
       setIsSubmitting(true);
 
+      // Không gửi giá và số lượng từ màn hình. Backend chốt giá và kiểm tra kho theo giỏ hiện tại của tài khoản.
       const orderData = {
         receiver_name: `${formData.firstName.trim()} ${formData.lastName.trim()}`,
         receiver_phone: formData.phone.trim(),

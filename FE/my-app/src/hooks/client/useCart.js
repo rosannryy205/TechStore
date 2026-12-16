@@ -18,6 +18,7 @@ export function useCart() {
   const [hasMounted, setHasMounted] = useState(false);
   const cartSession = useRef(null);
 
+  // Khi đổi tài khoản, render có thể chạy trước khi effect dọn giỏ cũ. Chỉ hiện dữ liệu và trạng thái cập nhật của đúng chủ giỏ.
   const cartItems = userId && cart?.userId === userId ? cart.items : EMPTY_CART_ITEMS;
   const updatingItemId = updatingItem && updatingItem.userId === userId ? updatingItem.id : null;
 
@@ -144,6 +145,7 @@ export function useCart() {
         return;
       }
 
+      // Hiển thị số lượng mới ngay, chỉ báo Header khi API thành công. Nếu lỗi trong cùng phiên, trả riêng món này về số lượng cũ.
       updateCartItems((prev) =>
         prev.map((p) => (p.id === item.id ? { ...p, quantity: nextQty } : p))
       );

@@ -37,6 +37,7 @@ export function AuthProvider({ children }) {
    * - nếu 401 => user = null
    */
   const refreshMe = useCallback(async () => {
+    // Hủy lượt đọc phiên trước và kiểm tra cả trong finally để phản hồi cũ không khôi phục người đã đăng xuất hay tắt loading của lượt mới.
     refreshController.current?.abort();
     const controller = new AbortController();
     refreshController.current = controller;

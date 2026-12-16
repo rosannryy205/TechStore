@@ -67,6 +67,7 @@ export function useProductDetail() {
   const selectedVariant = useMemo(() => {
     if (!productVariants.length) return null;
 
+    // Các tùy chọn được gom từ nhiều SKU. Tổ hợp đã chọn có thể không tồn tại dù từng giá trị đều có trong danh sách.
     const found = productVariants.find((v) => {
       if (v.attributeValues && v.attributeValues.length > 0) {
         const selectedEntries = Object.entries(selected);

@@ -21,6 +21,7 @@ const createOrderController = async (req, res, next) => {
       note,
     } = req.body || {};
 
+    // Lấy chủ giỏ từ phiên đăng nhập. Service đọc lại các món và đơn giá từ DB nên tổng tiền hiển thị ở FE chỉ để tham khảo.
     const result = await orderService.createOrder({
       userId: req.user.id,
       shippingInfo: {

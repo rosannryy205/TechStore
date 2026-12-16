@@ -20,6 +20,7 @@ const projectUser = (user, fields) => {
     attributes = user.toJSON();
   }
 
+  // Chỉ xuất trường có trong danh sách của từng ngữ cảnh để cột mới trên User không tự xuất hiện trong API.
   return Object.fromEntries(fields.map((field) => [field, attributes[field] ?? null]));
 };
 

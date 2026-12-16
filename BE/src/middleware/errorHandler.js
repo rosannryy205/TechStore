@@ -4,6 +4,7 @@
 const errorHandler = (err, req, res, next) => {
   // eslint-disable-line no-unused-vars
   const statusCode = err.statusCode || err.status || 500;
+  // Ẩn chi tiết lỗi máy chủ. FE nhận riêng mã CANCELLATION_FAILED để phân biệt kết quả hủy đã biết với mất phản hồi.
   const message = statusCode >= 500 ? "Hệ thống chưa xử lý được yêu cầu. Vui lòng thử lại." : err.message || "Yêu cầu không hợp lệ.";
 
   res.status(statusCode).json({

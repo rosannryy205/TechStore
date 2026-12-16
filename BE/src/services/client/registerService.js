@@ -120,6 +120,7 @@ const verifyVerificationCode = async ({ email, code }) => {
     throw err;
   }
 
+  // Bước này tiêu thụ mã trước khi tạo tài khoản. Nếu bước sau thất bại, lần đăng ký tiếp theo cần mã chưa dùng.
   record.used_at = new Date();
   await record.save();
 

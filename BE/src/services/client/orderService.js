@@ -31,14 +31,14 @@ const createInsufficientStockError = (variantId, stock, quantity) =>
 /**
  * createOrder
  * - Tạo đơn hàng từ giỏ hàng của user
- * - Transaction: tạo order → trừ stock → tạo order_items → xóa cart_items
+ * - Giao dịch tạo đơn → trừ tồn kho → ghi chi tiết → xóa các món trong giỏ
  *
  * @param {Object} params
  * @param {number} params.userId - ID người dùng
  * @param {Object} params.shippingInfo - { receiver_name, receiver_phone, receiver_email, address }
  * @param {string} params.paymentMethod - 'cod' | 'vnpay' | 'momo'
  * @param {string} [params.note] - Ghi chú đơn hàng
- * @returns {Promise<Object>} { order, items }
+ * @returns {Promise<Object>} Đơn hàng có danh sách items sau khi giao dịch đã commit.
  */
 async function createOrder({
   userId,
@@ -118,7 +118,7 @@ async function createOrder({
           throw err;
         }
 
-        // Giá tại thời điểm mua: ưu tiên sale_price nếu có
+        // Chốt đơn dùng mọi sale_price dương, còn tìm kiếm chỉ coi giá thấp hơn giá niêm yết là khuyến mãi.
         const unitPrice =
           Number(variant.sale_price) > 0
             ? Number(variant.sale_price)
@@ -168,6 +168,7 @@ async function createOrder({
       // Khóa SKU theo cùng thứ tự trước khi FK của dòng đơn lấy khóa trên biến thể.
       const stockItems = [...orderItemsData].sort((a, b) => a.product_variant_id - b.product_variant_id);
       for (const { product_variant_id: variantId, quantity } of stockItems) {
+        // Hai giỏ có thể cùng thấy đủ hàng. Điều kiện tồn kho trong UPDATE mới quyết định lượt mua nào thành công.
         const [updated] = await ProductVariant.update(
           {
             stock: sequelize.literal(`stock - ${quantity}`),
@@ -178,6 +179,7 @@ async function createOrder({
             transaction: t,
           },
         );
+        // Nếu không trừ được một SKU, ném lỗi để hoàn tác cả đơn và các SKU đã trừ trước đó.
         if (updated === 0) {
           const current = await ProductVariant.findByPk(variantId, {
             attributes: ["stock"],
@@ -201,6 +203,7 @@ async function createOrder({
     })
     .then(async (orderId) => {
       // ─── Fetch order NGOÀI transaction để nested include hoạt động ───
+      // Giao dịch đã commit. Nếu đọc chi tiết lỗi, đơn vẫn tồn tại và kho đã bị trừ, cần kiểm tra lịch sử trước khi đặt lại.
       const createdOrder = await Order.findByPk(orderId, {
         attributes: [
           "id",
@@ -350,9 +353,8 @@ async function getOrdersByUser(userId) {
  * cancelOrder
  * - Hủy đơn hàng nếu đang ở trạng thái "pending"
  * - Khôi phục stock cho từng variant
- * @param {number} orderId
- * @param {number} userId
- * @returns {Promise<Object>} updated order
+ * @param {Object} params - Mã đơn, chủ đơn, trạng thái dự kiến, mã yêu cầu và lý do hủy.
+ * @returns {Promise<Object>} Mã đơn và trạng thái sau khi hủy.
  */
 async function cancelOrder({ orderId, userId, expectedStatus, requestId, reason }) {
   // Dùng chung quy tắc với quản trị, nhưng giới hạn khách chỉ hủy đơn của mình tại Pending.

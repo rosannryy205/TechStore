@@ -12,6 +12,7 @@ const getShipperOrders = async ({ actorId, scope, page = 1 }) => {
   const where = isMine
     ? { order_status: "awaiting_receipt", shipper_id: actorId }
     : { order_status: "shipping", shipper_id: null };
+  // Danh sách chờ nhận chỉ cung cấp thông tin chọn đơn. Số điện thoại và số tiền chỉ thêm khi truy vấn đơn đang do chính Shipper này giao.
   const attributes = ["id", "order_code", "order_status", "receiver_name", "address"];
   if (isMine) attributes.push("receiver_phone", "payment_method", "total_amount");
   const total = await Order.count({ where });

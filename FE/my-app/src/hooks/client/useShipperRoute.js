@@ -91,6 +91,7 @@ export function useShipperRoute({ orderId, destination, isOrderRetained = true, 
   }, [onOrderUnavailable]);
 
   const stopResources = useCallback(() => {
+    // Tăng mã phiên trước khi dừng GPS để bỏ cả callback đã xếp hàng và phản hồi tìm đường của phiên cũ.
     sessionTokenRef.current += 1;
     if (watchIdRef.current != null && typeof navigator !== "undefined" && navigator.geolocation?.clearWatch) {
       navigator.geolocation.clearWatch(watchIdRef.current);
@@ -181,7 +182,7 @@ export function useShipperRoute({ orderId, destination, isOrderRetained = true, 
         return;
       }
 
-      // Lỗi tìm tuyến lần đầu hoặc 422 dừng theo dõi để hiện rõ nút "Thử lại" (AC-07).
+      // Chỉ lần tự tính lại có tuyến cũ mới giữ được tuyến khi lỗi khác 404. Các trường hợp còn lại dừng GPS để thử lại.
       stopResources();
       setSession({
         ...INITIAL_SESSION,
@@ -313,6 +314,7 @@ export function useShipperRoute({ orderId, destination, isOrderRetained = true, 
         ...(shouldClearGpsWarning ? { warning: "" } : {}),
       }));
 
+      // Sau tuyến đầu, bỏ qua GPS yếu và chờ hết khoảng nghỉ. Chỉ tìm lại khi đã đi đủ xa từ lần tính tuyến thành công hoặc lệch khỏi đường.
       if (!runtime.route || isWeakGps || runtime.inFlight || !currentDestination) {
         return;
       }

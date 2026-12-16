@@ -32,6 +32,7 @@ const getDeliveryCoordinates = async (address, candidateId) => {
   if (address && !apiKey) throw problem("Dịch vụ bản đồ chưa được cấu hình.", 503, "MAP_UNCONFIGURED");
 
   const candidates = address ? await searchCandidates(address, apiKey) : [];
+  // Chỉ tra chi tiết gợi ý còn thuộc địa chỉ hiện tại. Nếu lựa chọn cũ đã mất, trả xung đột thay vì tự chuyển sang điểm đầu tiên.
   const selected = candidateId ? candidates.find(({ id }) => id === candidateId) : candidates[0];
   if (!selected && candidateId) {
     throw problem("Vị trí gợi ý này không còn trong kết quả tìm kiếm.", 409, "MAP_CANDIDATE_UNAVAILABLE");

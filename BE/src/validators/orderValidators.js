@@ -40,7 +40,7 @@ const createOrderRules = () => [
 
   body("address").trim().notEmpty().withMessage("Shipping address is required"),
 
-  // FE gửi payment_method (snake_case), validator kiểm tra paymentMethod
+  // Validator nhận cả bank, nhưng ENUM của Order và bước duyệt đơn hiện chỉ hỗ trợ cod, vnpay, momo.
   body("payment_method")
     .optional()
     .trim()

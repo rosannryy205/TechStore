@@ -8,6 +8,7 @@ const MAX_ATTEMPTS = 3;
 const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 const validEmail = (value) => typeof value === "string" && value.length <= 320 && /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(value);
 
+// Ghi yêu cầu gửi thư cùng giao dịch của đơn để worker chỉ thấy sự kiện đã commit và không giữ khóa đơn khi chờ SMTP.
 async function queueOrderEmail(order, eventKey, event, reason, transaction) {
   const account = await User.findByPk(order.user_id, { attributes: ["email"], transaction });
   const candidate = order.receiver_email?.trim() || account?.email?.trim();
@@ -66,6 +67,7 @@ async function processNextEmail({ sendMail, now = new Date() } = {}) {
     // Không lưu raw SMTP error vì có thể chứa địa chỉ/credentials hoặc dữ liệu transport.
     values = { status: job.attempts >= MAX_ATTEMPTS ? "failed" : "pending", last_error: "SMTP_DELIVERY_FAILED", next_attempt_at: new Date(now.getTime() + 60000 * job.attempts ** 2) };
   }
+  // Nếu lượt gửi cũ trả về sau khi worker khác nhận lại việc, mã khóa đã đổi nên kết quả cũ không ghi đè lượt mới.
   await OrderEmailOutbox.update({ ...values, lease_until: null, lease_token: null }, { where: { id: job.id, lease_token: job.lease_token } });
   return true;
 }

@@ -8,6 +8,7 @@ const updateEnum = async (query, table, column, attribute, previousDefinitions) 
   );
   const enumType = (values) => `enum(${values.map((value) => `'${value}'`).join(",")})`;
   const values = attribute.type.values;
+  // Cho phép chạy lại khi ENUM đã đúng. Chỉ nâng cấp từ danh sách cũ đã biết để tránh ghi đè giá trị riêng của DB hiện tại.
   if (definition?.column_type === enumType(values)) return;
   if (!previousDefinitions.some((previousValues) => definition?.column_type === enumType(previousValues))) {
     throw new Error(`Unexpected enum definition for ${table}.${column}`);

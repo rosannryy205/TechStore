@@ -41,6 +41,7 @@ const loginService = async ({ email, password, allowedRoles }) => {
   }
 
   assertActiveAccount(user);
+  // Controller chọn nhóm vai trò theo cổng đăng nhập. Chỉ báo sai cổng sau khi đã xác thực mật khẩu và trạng thái tài khoản.
   if (!Array.isArray(allowedRoles) || !allowedRoles.includes(user.role)) {
     throw Object.assign(new Error("Tài khoản không có quyền đăng nhập tại đây."), {
       statusCode: 403,

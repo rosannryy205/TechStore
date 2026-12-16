@@ -30,6 +30,7 @@ function dataProblem(order) {
   return null;
 }
 
+// Các cờ trả về chỉ mô tả lúc đọc. Quyền duyệt chi phối bước tiếp theo, còn quyền hủy xét riêng theo trạng thái và thanh toán.
 function allowedActions(order, canApprove = true) {
   const invalid = dataProblem(order);
   const next = NEXT[order.order_status];
@@ -56,6 +57,7 @@ async function advanceOrder({ orderId, actorId, expectedStatus, targetStatus }) 
       throw problem("Admin chưa cấp quyền duyệt đơn cho tài khoản này.", 403, "FORBIDDEN");
     }
     const order = await lockedOrder(orderId, actorId, true, transaction);
+    // Đối chiếu trạng thái đã thấy với dòng vừa khóa để hai người duyệt từ cùng trạng thái không đẩy đơn qua hai bước.
     if (order.order_status !== expectedStatus) throw problem("Đơn đã thay đổi. Vui lòng tải lại trước khi thao tác.");
     const invalid = dataProblem(order);
     if (invalid) throw problem(invalid, 409, "NEEDS_REVIEW");
@@ -77,6 +79,7 @@ const claimOrder = async ({ orderId, actorId }) => sequelize.transaction(async (
   const actor = await loadActor(actorId, false, transaction);
   if (actor.role !== "shipper") throw problem("Bạn không có quyền giao hàng.", 403, "FORBIDDEN");
   const order = await lockedOrder(orderId, actorId, true, transaction);
+  // Khi mất phản hồi, chính Shipper đã nhận có thể thử lại mà không tạo thêm lịch sử. Người khác sẽ gặp xung đột.
   if (order.order_status === "awaiting_receipt" && order.shipper_id === actorId) {
     return { id: order.id, order_status: order.order_status };
   }
@@ -98,6 +101,7 @@ const finishDelivery = async ({ orderId, actorId, targetStatus, reason, isCodCol
     if (order.shipper_id !== actorId) throw problem("Không tìm thấy đơn hàng.", 404, "NOT_FOUND");
     if (order.order_status !== "awaiting_receipt") throw problem("Đơn đã có kết quả giao.");
 
+    // Giao thành công và ghi nhận thu COD phải cùng giao dịch. Thanh toán trực tuyến cần có trạng thái paid từ trước.
     const changes = { order_status: targetStatus };
     if (targetStatus === "completed") {
       const invalid = dataProblem(order);
@@ -123,6 +127,7 @@ const finishDelivery = async ({ orderId, actorId, targetStatus, reason, isCodCol
 // Khóa Order trước khi đọc attempt: cả hủy lặp và duyệt/hủy đồng thời được tuần tự hóa.
 async function cancelOrder({ orderId, actorId, operator = false, expectedStatus = "pending", requestId, reason = "" }) {
   await loadActor(actorId, operator);
+  // Mỗi người chỉ được dùng lại mã hủy trên cùng đơn nếu nội dung khớp. Trả kết quả đã lưu để tránh hoàn kho hai lần.
   const fingerprint = createHash("sha256").update(JSON.stringify({ expectedStatus, reason, operator })).digest("hex");
   const outcome = await sequelize.transaction(async (transaction) => {
     const order = await lockedOrder(orderId, actorId, operator, transaction);
