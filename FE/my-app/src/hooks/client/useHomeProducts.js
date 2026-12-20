@@ -12,8 +12,8 @@ function mapProductsForHome(products) {
       "";
 
     const productId = p.id ?? p._id;
-    const tagline = p.description || p.slug || "";
-    const variants = p.variants || [];
+    const tagline = p.description || "";
+    const variants = (p.variants || []).filter((variant) => Number(variant.status ?? 1) === 1);
     const brandName = p.brand?.name || "";
 
     // Tính toán mức giá khởi điểm từ các biến thể
@@ -21,17 +21,16 @@ function mapProductsForHome(products) {
     let originalPrice = null;
     let hasSale = false;
 
-    if (variants.length > 0) {
-      for (const v of variants) {
-        const price = Number(v.price) || 0;
-        const salePrice = Number(v.sale_price) || 0;
-        const effectivePrice = salePrice > 0 && salePrice < price ? salePrice : price;
+    for (const variant of variants) {
+      const price = Number(variant.price);
+      if (!Number.isFinite(price) || price <= 0) continue;
 
-        if (minPrice === null || (effectivePrice > 0 && effectivePrice < minPrice)) {
-          minPrice = effectivePrice;
-          originalPrice = price;
-          hasSale = salePrice > 0 && salePrice < price;
-        }
+      const salePrice = Number(variant.sale_price);
+      const effectivePrice = salePrice > 0 && salePrice < price ? salePrice : price;
+      if (minPrice === null || effectivePrice < minPrice) {
+        minPrice = effectivePrice;
+        originalPrice = price;
+        hasSale = effectivePrice < price;
       }
     }
 

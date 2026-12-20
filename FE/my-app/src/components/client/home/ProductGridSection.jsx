@@ -1,96 +1,34 @@
-import { useEffect, useRef, useState } from "react";
-import { SF_DISPLAY, SF_TEXT } from "@/constants/typography";
-import ProductCard from "./ProductCard";
+import { useState } from "react";
+import HomeSkeleton from "./HomeSkeleton";
+import ProductCard, { ProductQuickView } from "./ProductCard";
 
-export default function ProductGridSection({
-  toneBg = "#FFFFFF",
-  title,
-  subtitle,
-  items_product = [],
-  renderCardTone = "light",
-  align = "start",
-  id,
-}) {
-  const alignClass =
-    align === "start"
-      ? "items-start text-left"
-      : align === "end"
-        ? "items-end text-right"
-        : "items-center text-center";
-
-  const isDark = renderCardTone === "dark";
-  const tone = {
-    title: isDark ? "#FFFFFF" : "#18181B",
-    subtitle: isDark ? "#A1A1AA" : "#71717A",
-    articleText: isDark ? "#FFFFFF" : "#18181B",
-    tagline: isDark ? "#A1A1AA" : "#71717A",
-  };
-
-  const sectionRef = useRef(null);
-  const [isActive, setIsActive] = useState(false);
-
-  useEffect(() => {
-    const el = sectionRef.current;
-    if (!el) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (!entry) return;
-        setIsActive(entry.isIntersecting);
-      },
-      { threshold: 0.15 }
-    );
-
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
-  if (!items_product || items_product.length === 0) return null;
+export default function ProductGridSection({ id, title, products, isLoading, hasError }) {
+  const [previewProduct, setPreviewProduct] = useState(null);
 
   return (
     <section
-      ref={sectionRef}
       id={id}
-      className="w-full py-16 lg:py-24 transition-colors duration-500 border-b border-slate-200/60"
-      style={{ backgroundColor: toneBg, fontFamily: SF_TEXT }}
+      aria-labelledby={`${id}-title`}
+      className="scroll-mt-16 bg-[#fafafc] px-5 py-8 sm:px-8 lg:px-12 lg:py-12"
     >
-      <div
-        className={[
-          "max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-12 transition-all duration-700 ease-out",
-          isActive ? "opacity-100 translate-y-0" : "opacity-90 translate-y-3",
-        ].join(" ")}
-      >
-        <div className="max-w-[720px] mb-12 text-left">
-          <div className={`flex flex-col ${alignClass} gap-3`}>
-            <h2
-              className="text-[28px] sm:text-[36px] lg:text-[42px] font-bold leading-tight tracking-[-0.025em]"
-              style={{ fontFamily: SF_DISPLAY, color: tone.title }}
-            >
-              {title}
-            </h2>
-            {subtitle ? (
-              <p
-                className="text-[16px] sm:text-[18px] leading-relaxed"
-                style={{
-                  color: tone.subtitle,
-                }}
-              >
-                {subtitle}
-              </p>
-            ) : null}
-          </div>
-        </div>
-
-        <div className="grid gap-6 sm:gap-8 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-          {items_product.map((p) => (
-            <ProductCard
-              key={p.id ?? p.name}
-              product={p}
-              tone={tone}
-            />
+      <div className="mx-auto max-w-[1344px]">
+        <h2 id={`${id}-title`} className="mb-6 text-[28px] leading-tight font-semibold lg:mb-8 lg:text-[40px]">
+          {title}
+        </h2>
+        <div className="grid grid-cols-1 gap-3 sm:gap-5 min-[641px]:grid-cols-2 min-[835px]:grid-cols-3 min-[1069px]:grid-cols-4 min-[1440px]:grid-cols-5" aria-busy={isLoading}>
+          {isLoading && <HomeSkeleton />}
+          {!isLoading && products.map((product) => (
+            <ProductCard key={product.id ?? product.href} product={product} onPreview={setPreviewProduct} />
           ))}
+          {!isLoading && !products.length && (
+            <p className="col-span-full rounded-[18px] bg-white p-6 text-[#333333]">
+              {hasError ? "Dữ liệu tạm thời chưa khả dụng." : "Chưa có sản phẩm trong nhóm này."}
+            </p>
+          )}
         </div>
+        {previewProduct && (
+          <ProductQuickView product={previewProduct} onClose={() => setPreviewProduct(null)} />
+        )}
       </div>
     </section>
   );
