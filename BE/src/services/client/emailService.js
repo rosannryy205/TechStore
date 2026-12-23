@@ -1,17 +1,11 @@
 const nodemailer = require("nodemailer");
 
 const createTransport = () => {
-  const {
-    SMTP_HOST,
-    SMTP_PORT,
-    SMTP_USER,
-    SMTP_PASS,
-    MAIL_FROM,
-  } = process.env;
+  const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, MAIL_FROM } = process.env;
 
   if (!SMTP_HOST || !SMTP_PORT || !SMTP_USER || !SMTP_PASS || !MAIL_FROM) {
     const err = new Error(
-      "Missing SMTP configuration. Please set SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, MAIL_FROM in .env"
+      "Missing SMTP configuration. Please set SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, MAIL_FROM in .env",
     );
     err.statusCode = 500;
     throw err;
@@ -36,11 +30,13 @@ const createTransport = () => {
 };
 
 const sendVerificationEmail = async ({ toEmail, code }) => {
-  const transport = createTransport();
+  // const transport = createTransport();
 
   const mail = {
-    from: process.env.MAIL_FROM,
-    to: toEmail,
+    // from: process.env.MAIL_FROM,
+    // to: toEmail,
+    from: process.env.RESEND_FROM,
+    to: [toEmail],
     subject: "Verify your email address",
     text: `Your verification code is: ${code}. It will expire in a few minutes.`,
     html: `
@@ -89,11 +85,29 @@ const sendVerificationEmail = async ({ toEmail, code }) => {
     `,
   };
 
-  await transport.sendMail(mail);
+  // await transport.sendMail(mail);
+  if (!process.env.RESEND_API_KEY || !mail.from) {
+    throw new Error("Missing RESEND_API_KEY or RESEND_FROM");
+  }
+
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+      "Content-Type": "application/json",
+      "User-Agent": "TechStore/1.0",
+    },
+    body: JSON.stringify(mail),
+    signal: AbortSignal.timeout(10_000),
+  });
+
+  if (!response.ok) {
+    console.error("Resend rejected verification email", response.status);
+    throw new Error("Could not send verification email");
+  }
 };
 
 module.exports = {
   createTransport,
   sendVerificationEmail,
 };
-
