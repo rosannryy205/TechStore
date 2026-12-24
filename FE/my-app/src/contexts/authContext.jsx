@@ -52,6 +52,7 @@ export function AuthProvider({ children }) {
       }
     } catch {
       if (!controller.signal.aborted) setUser(null);
+      return null;
     } finally {
       if (!controller.signal.aborted) {
         refreshController.current = null;

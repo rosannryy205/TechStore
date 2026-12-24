@@ -42,11 +42,16 @@ export default function Login() {
         throw new Error(payload?.message || "Login failed");
       }
 
-      // 1) đóng modal login
-      closeModal();
+      // 1) refresh user từ /me để xác nhận cookie phiên hoạt động trước khi đóng modal
+      const sessionUser = await refreshMe();
+      if (!sessionUser) {
+        throw new Error(
+          "Không thể xác thực phiên đăng nhập. Vui lòng kiểm tra cài đặt cookie của trình duyệt và thử lại.",
+        );
+      }
 
-      // 2) refresh user từ /me để cập nhật Header + user_profile
-      await refreshMe();
+      // 2) đóng modal login sau khi đã xác nhận phiên hợp lệ
+      closeModal();
 
       navigate("/");
     } catch (err) {
