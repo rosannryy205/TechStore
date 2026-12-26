@@ -27,7 +27,7 @@ const EmailVerificationCode = require("../src/models/emailVerificationCodeModel"
 const REGISTER_URL = "/api/admin/auth/register";
 const LOGIN_URL = "/api/admin/auth/login";
 const PENDING_URL = "/api/admin/users/pending";
-const PASSWORD = "MatKhau-noi-bo-9!";
+const PASSWORD = randomUUID();
 let connection;
 let createdDatabase = false;
 let server;
@@ -138,7 +138,7 @@ test("OTP nội bộ tạo một hồ sơ chờ, chỉ Admin thấy thông tin v
   assert.equal(pendingLogin.status, 403);
   assert.equal(pendingLogin.payload.code, "ACCOUNT_PENDING");
   assert.equal(pendingLogin.cookie, null);
-  assert.equal((await post(LOGIN_URL, { ...credentials, password: "SaiMatKhau" })).status, 401);
+  assert.equal((await post(LOGIN_URL, { ...credentials, password: `wrong-${PASSWORD}` })).status, 401);
   assert.equal((await post("/api/auth/login", credentials)).status, 403);
 
   for (const cookie of [session(2), session(3), session(4)]) {

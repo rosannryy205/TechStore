@@ -79,7 +79,7 @@ test("migration nội bộ chạy lại được và giữ tài khoản, OTP Cus
     const registered = await fetch(`http://127.0.0.1:${server.address().port}/api/register`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password: "TaiKhoan-Truoc-M2", code }),
+      body: JSON.stringify({ email, password: randomUUID(), code }),
     });
     assert.equal(registered.status, 201);
     assert.equal((await registered.json()).data.role, "customer");
