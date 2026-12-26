@@ -50,6 +50,7 @@ export default function BannerManagement() {
       <Loading shouldShow={isLoading} variant="fullscreen" />
 
       <div className="mx-auto max-w-7xl">
+        <p className="mb-4 text-sm text-[#333333]">Banner hiện được lưu trên trình duyệt này.</p>
         {/* Top Header */}
         <div className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>

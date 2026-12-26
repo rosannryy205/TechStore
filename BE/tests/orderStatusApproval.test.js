@@ -62,6 +62,35 @@ after(async () => {
   if (connection) { await connection.query(`DROP DATABASE IF EXISTS \`${database}\``); await connection.close(); }
 });
 
+test("Vai trò Đơn hàng cấp quyền hủy theo quy tắc hiện có và không cấp bước của Shipper", async () => {
+  const staff = await User.create({ email: "orders-task@example.test", role: "staff", can_approve_orders: true, internal_approved_at: new Date() });
+  const row = await order();
+  const path = `/api/admin/orders/${row.id}`;
+  const assignment = `/api/admin/users/${staff.id}/staff-roles`;
+  assert.equal((await api(path, { user: staff.id })).data.can_cancel, false);
+  const m2Denied = await cancel(row, { user: staff.id });
+  assert.equal(m2Denied.status, 403);
+  assert.equal(m2Denied.code, "STAFF_TASK_FORBIDDEN");
+
+  assert.equal((await api(assignment, { method: "PUT", body: { staff_task_roles: ["orders"] } })).status, 200);
+  assert.equal((await api(path, { user: staff.id })).data.can_cancel, true);
+  assert.equal((await advance(row, "pending", "confirmed", staff.id)).status, 200);
+  const cancelled = await cancel(row, { user: staff.id, from: "confirmed" });
+  assert.equal(cancelled.status, 200);
+  assert.equal((await api(path)).data.order_status, "cancelled");
+  assert.equal((await api("/api/shipper/orders", { user: staff.id })).status, 403);
+
+  assert.equal((await api(assignment, { method: "PUT", body: { staff_task_roles: [] } })).status, 200);
+  const remaining = await order();
+  const denied = await cancel(remaining, { user: staff.id });
+  assert.equal(denied.status, 403);
+  assert.equal(denied.code, "STAFF_TASK_FORBIDDEN");
+  const unchanged = await api(`/api/admin/orders/${remaining.id}`);
+  assert.equal(unchanged.data.order_status, "pending");
+  assert.deepEqual(unchanged.data.status_history, []);
+  assert.deepEqual(unchanged.data.email_notifications, []);
+});
+
 test("Admin cấp và thu hồi quyền duyệt của Staff đang đăng nhập", async () => {
   const row = await order();
   const path = "/api/admin/users/2/order-approval";

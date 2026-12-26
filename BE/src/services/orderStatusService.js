@@ -1,6 +1,7 @@
 const { createHash } = require("node:crypto");
 const { sequelize, User, Order, OrderItem, ProductVariant, OrderStatusHistory, OrderCancellationAttempt } = require("../models");
 const { queueOrderEmail } = require("./orderEmailService");
+const { STAFF_ACCESS_FIELDS, getStaffAccess, getStaffAccessMode, hasStaffTaskRole, staffTaskForbidden } = require("../utils/internalAccount");
 
 const STATUSES = ["pending", "confirmed", "processing", "shipping", "completed", "cancelled", "awaiting_receipt", "delivery_failed"];
 const NEXT = { pending: "confirmed", confirmed: "processing", processing: "shipping" };
@@ -12,7 +13,7 @@ function problem(message, statusCode = 409, code = "ORDER_CONFLICT") {
 
 async function loadActor(id, operator = false, transaction) {
   const actor = await User.findByPk(id, {
-    attributes: ["id", "role", "status", "can_approve_orders"],
+    attributes: ["id", "role", "status", ...STAFF_ACCESS_FIELDS],
     ...(transaction && { transaction, lock: transaction.LOCK.UPDATE }),
   });
   if (!actor || actor.status !== 1 || (operator && !["admin", "staff"].includes(actor.role))) {
@@ -21,7 +22,15 @@ async function loadActor(id, operator = false, transaction) {
   return actor;
 }
 
-const canApproveOrders = (actor) => actor.role === "admin" || (actor.role === "staff" && Boolean(actor.can_approve_orders));
+const canApproveOrders = (actor) => actor.role === "admin" || getStaffAccess(actor).can_approve_orders === true;
+
+const canCancelOrders = (actor) => actor.role === "admin" || getStaffAccessMode(actor) === "legacy"
+  || (actor.role === "staff" && hasStaffTaskRole(actor, "orders"));
+
+const assertCanCancelOrder = async (actorId, operator, transaction) => {
+  const actor = await loadActor(actorId, operator, transaction);
+  if (operator && !canCancelOrders(actor)) throw staffTaskForbidden();
+};
 
 function dataProblem(order) {
   if (!STATUSES.includes(order.order_status) || !["pending", "paid", "failed"].includes(order.payment_status) || !["cod", "vnpay", "momo"].includes(order.payment_method)) {
@@ -31,14 +40,14 @@ function dataProblem(order) {
 }
 
 // Các cờ trả về chỉ mô tả lúc đọc. Quyền duyệt chi phối bước tiếp theo, còn quyền hủy xét riêng theo trạng thái và thanh toán.
-function allowedActions(order, canApprove = true) {
+function allowedActions(order, canApprove = true, canCancel = true) {
   const invalid = dataProblem(order);
   const next = NEXT[order.order_status];
   const paymentBlocked = next === "shipping" && order.payment_method !== "cod" && order.payment_status !== "paid";
   return {
     needs_review: Boolean(invalid),
     next_status: canApprove && !invalid && !paymentBlocked ? next || null : null,
-    can_cancel: !invalid && CANCELLABLE.includes(order.order_status) && order.payment_status !== "paid",
+    can_cancel: canCancel && !invalid && CANCELLABLE.includes(order.order_status) && order.payment_status !== "paid",
     action_reason: invalid || (paymentBlocked ? "Đơn thanh toán trực tuyến chưa thanh toán, chưa thể giao hàng." : null),
   };
 }
@@ -54,6 +63,7 @@ async function advanceOrder({ orderId, actorId, expectedStatus, targetStatus }) 
   return sequelize.transaction(async (transaction) => {
     const actor = await loadActor(actorId, true, transaction);
     if (!canApproveOrders(actor)) {
+      if (getStaffAccessMode(actor) !== "legacy") throw staffTaskForbidden();
       throw problem("Admin chưa cấp quyền duyệt đơn cho tài khoản này.", 403, "FORBIDDEN");
     }
     const order = await lockedOrder(orderId, actorId, true, transaction);
@@ -126,10 +136,11 @@ const finishDelivery = async ({ orderId, actorId, targetStatus, reason, isCodCol
 
 // Khóa Order trước khi đọc attempt: cả hủy lặp và duyệt/hủy đồng thời được tuần tự hóa.
 async function cancelOrder({ orderId, actorId, operator = false, expectedStatus = "pending", requestId, reason = "" }) {
-  await loadActor(actorId, operator);
+  await assertCanCancelOrder(actorId, operator);
   // Mỗi người chỉ được dùng lại mã hủy trên cùng đơn nếu nội dung khớp. Trả kết quả đã lưu để tránh hoàn kho hai lần.
   const fingerprint = createHash("sha256").update(JSON.stringify({ expectedStatus, reason, operator })).digest("hex");
   const outcome = await sequelize.transaction(async (transaction) => {
+    if (operator) await assertCanCancelOrder(actorId, operator, transaction);
     const order = await lockedOrder(orderId, actorId, operator, transaction);
     const previous = await OrderCancellationAttempt.findOne({ where: { order_id: order.id, actor_id: actorId, request_id: requestId }, transaction });
     if (previous) {
@@ -181,6 +192,7 @@ async function cancelOrder({ orderId, actorId, operator = false, expectedStatus 
     // Transaction nghiệp vụ đã rollback hoặc mất ACK khi commit. Đọc lại attempt trước
     // khi kết luận thất bại; nếu đã commit thành công thì trả đúng kết quả, không báo sai.
     return sequelize.transaction(async (transaction) => {
+      if (operator) await assertCanCancelOrder(actorId, operator, transaction);
       const order = await lockedOrder(orderId, actorId, operator, transaction);
       const previous = await OrderCancellationAttempt.findOne({ where: { order_id: order.id, actor_id: actorId, request_id: requestId }, transaction });
       if (previous) {
@@ -197,4 +209,4 @@ async function cancelOrder({ orderId, actorId, operator = false, expectedStatus 
   return outcome.data;
 }
 
-module.exports = { advanceOrder, cancelOrder, claimOrder, finishDelivery, loadActor, canApproveOrders, allowedActions, STATUSES, problem };
+module.exports = { advanceOrder, cancelOrder, claimOrder, finishDelivery, loadActor, canApproveOrders, canCancelOrders, allowedActions, STATUSES, problem };

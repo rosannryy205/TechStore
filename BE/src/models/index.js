@@ -13,6 +13,7 @@ const OrderStatusHistory = require("./orderStatusHistoryModel");
 const OrderCancellationAttempt = require("./orderCancellationAttemptModel");
 const OrderEmailOutbox = require("./orderEmailOutboxModel");
 const User = require("./userModel");
+const ShipperRevocation = require("./shipperRevocationModel");
 const Review = require("./reviewModel");
 const ReviewMedia = require("./reviewMediaModel");
 const ReviewReplies = require("./reviewReplyModel");
@@ -188,6 +189,7 @@ module.exports = {
   OrderCancellationAttempt,
   OrderEmailOutbox,
   User,
+  ShipperRevocation,
   Review,
   ReviewMedia,
   ReviewReplies,

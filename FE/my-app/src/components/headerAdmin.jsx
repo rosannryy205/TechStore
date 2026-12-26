@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { canAccessAdminPath, getAdminLanding } from "../utils/adminTaskAccess";
 import { useAuth } from "../contexts/authContext";
 import { useSidebar } from "../contexts/sidebarContext";
 import { handleNavigationLinkClick } from "@/utils/scroll";
@@ -438,9 +439,14 @@ export default function HeaderAdmin() {
   const pathnameWithoutTrailingSlash = pathname.replace(/\/+$/, "");
 
   /* Trạng thái active cho từng nav item */
-  const navState = NAV_ITEMS.map((item) => {
+  const navState = NAV_ITEMS.flatMap((entry) => {
+    const item = entry.href
+      ? entry
+      : { ...entry, children: entry.children.filter(({ href }) => canAccessAdminPath(user, href)) };
+    if (item.href ? !canAccessAdminPath(user, item.href) : !item.children.length) return [];
+
     if (item.href) {
-      return { item, active: pathname.startsWith(item.href) };
+      return [{ item, active: pathname.startsWith(item.href) }];
     }
     const currentUrl = pathname + (location.search || "");
     const activeChild = item.children.find((child) =>
@@ -449,7 +455,7 @@ export default function HeaderAdmin() {
         : pathnameWithoutTrailingSlash === child.href
           || (!child.end && child.href !== "/admin" && pathname.startsWith(`${child.href}/`)),
     );
-    return { item, active: !!activeChild, activeHref: activeChild?.href };
+    return [{ item, active: !!activeChild, activeHref: activeChild?.href }];
   });
 
   /* Khoá scroll body khi mobile drawer mở */
@@ -527,7 +533,7 @@ export default function HeaderAdmin() {
 
           {/* ── Logo / brand ── */}
           <Link
-            to="/admin/dashboard"
+            to={getAdminLanding(user)}
             className="inline-flex min-h-11 shrink-0 items-center rounded-lg no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0071e3]"
             aria-label="TechStore Admin — Trang chủ"
           >
@@ -624,12 +630,14 @@ export default function HeaderAdmin() {
                         </div>
                       ))}
                     </div>
+                    {canAccessAdminPath(user, "/admin/notifications") && (
                     <div className="px-4 py-3.5 text-center border-t border-[#f0f0f0] bg-[#f5f5f7]/50 hover:bg-[#f5f5f7] transition-colors cursor-pointer">
                       <Link to="/admin/notifications" className="text-[13px] font-medium text-[#0066cc] no-underline block w-full"
                         style={{ fontFamily: SF_TEXT }}>
                         Xem tất cả thông báo
                       </Link>
                     </div>
+                    )}
                   </div>
                 </div>
               )}
@@ -785,7 +793,7 @@ export default function HeaderAdmin() {
           {/* Logo — hiện khi không collapse */}
           {!collapsed && (
             <Link
-              to="/admin/dashboard"
+              to={getAdminLanding(user)}
               onClick={closeMobile}
               aria-label="TechStore Admin — Trang chủ"
               className="inline-flex min-h-11 flex-1 items-center rounded-lg no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0071e3]"

@@ -3,7 +3,7 @@ const orderStatusService = require("../../services/orderStatusService");
 
 const getOrders = async (req, res, next) => {
   try {
-    const orders = await orderService.getOrders(req.query, req.user.canApproveOrders);
+    const orders = await orderService.getOrders(req.query, req.user.canApproveOrders, req.user.canCancelOrders);
 
     return res.status(200).json({
       success: true,
@@ -18,7 +18,7 @@ const getOrders = async (req, res, next) => {
 const getOrderDetail = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const order = await orderService.getOrder(id, req.user.canApproveOrders);
+    const order = await orderService.getOrder(id, req.user.canApproveOrders, req.user.canCancelOrders);
 
     return res.status(200).json({
       success: true,

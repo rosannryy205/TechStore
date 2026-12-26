@@ -10,6 +10,9 @@
     "test": "node --test tests/*.test.js",
     "migrate:orders": "node src/migrations/addOrderStatusApproval.js",
     "migrate:shipper": "node src/migrations/addShipperDelivery.js",
+    "migrate:internal-accounts": "node src/migrations/addInternalAccountApproval.js",
+    "migrate:staff-task-roles": "node src/migrations/addStaffTaskRoles.js",
+    "migrate:shipper-revocation": "node src/migrations/addShipperRevocation.js",
     "worker:order-email": "node src/workers/orderEmailWorker.js"
   },
   "keywords": [],

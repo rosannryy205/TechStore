@@ -8,7 +8,7 @@ import {
   useState,
   useCallback,
 } from "react";
-import { AUTH_UNAUTHORIZED_EVENT, httpRequest } from "@/services/api/httpClient";
+import { AUTH_UNAUTHORIZED_EVENT, STAFF_ACCESS_CHANGED_EVENT, httpRequest } from "@/services/api/httpClient";
 
 /**
  * AuthContext
@@ -22,11 +22,11 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
-  const refreshController = useRef(null);
+  const pendingRefresh = useRef(null);
 
   const clearSession = useCallback(() => {
-    refreshController.current?.abort();
-    refreshController.current = null;
+    pendingRefresh.current?.controller.abort();
+    pendingRefresh.current = null;
     setUser(null);
     setLoading(false);
   }, []);
@@ -36,12 +36,14 @@ export function AuthProvider({ children }) {
    * - gọi /api/auth/me với credentials:'include'
    * - nếu 401 => user = null
    */
-  const refreshMe = useCallback(async () => {
+  const refreshMe = useCallback(async ({ background = false, replaceBackground = false } = {}) => {
+    const pending = pendingRefresh.current;
+    if (background && pending && !(replaceBackground && pending.background)) return;
     // Hủy lượt đọc phiên trước và kiểm tra cả trong finally để phản hồi cũ không khôi phục người đã đăng xuất hay tắt loading của lượt mới.
-    refreshController.current?.abort();
+    pending?.controller.abort();
     const controller = new AbortController();
-    refreshController.current = controller;
-    setLoading(true);
+    pendingRefresh.current = { controller, background };
+    if (!background) setLoading(true);
 
     try {
       const payload = await httpRequest("/api/auth/me", { signal: controller.signal });
@@ -50,12 +52,11 @@ export function AuthProvider({ children }) {
         setUser(sessionUser);
         return sessionUser;
       }
-    } catch {
-      if (!controller.signal.aborted) setUser(null);
-      return null;
+    } catch (error) {
+      if (!controller.signal.aborted && (!background || error.status === 401)) setUser(null);
     } finally {
       if (!controller.signal.aborted) {
-        refreshController.current = null;
+        pendingRefresh.current = null;
         setLoading(false);
       }
     }
@@ -82,9 +83,28 @@ export function AuthProvider({ children }) {
     initializeAuth();
     return () => {
       window.removeEventListener(AUTH_UNAUTHORIZED_EVENT, clearSession);
-      refreshController.current?.abort();
+      pendingRefresh.current?.controller.abort();
     };
   }, [clearSession, refreshMe]);
+
+  const isStaff = user?.role === "staff";
+  useEffect(() => {
+    if (!isStaff) return;
+    const syncStaffAccess = () => void refreshMe({ background: true });
+    const syncDeniedStaffAccess = () => void refreshMe({ background: true, replaceBackground: true });
+    const syncVisibleStaffAccess = () => {
+      if (document.visibilityState !== "hidden") syncStaffAccess();
+    };
+
+    window.addEventListener("focus", syncStaffAccess);
+    window.addEventListener(STAFF_ACCESS_CHANGED_EVENT, syncDeniedStaffAccess);
+    document.addEventListener("visibilitychange", syncVisibleStaffAccess);
+    return () => {
+      window.removeEventListener("focus", syncStaffAccess);
+      window.removeEventListener(STAFF_ACCESS_CHANGED_EVENT, syncDeniedStaffAccess);
+      document.removeEventListener("visibilitychange", syncVisibleStaffAccess);
+    };
+  }, [isStaff, refreshMe]);
 
   const value = useMemo(() => {
     return {

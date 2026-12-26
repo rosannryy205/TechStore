@@ -62,6 +62,9 @@ _Avoid_: Admin giao hàng, Staff giao hàng
 Tài khoản đăng ký ở khu nội bộ đã xác thực quyền truy cập email, đang chờ Admin đối chiếu nhân sự và cấp vai trò. Tài khoản chưa có quyền đăng nhập hay thực hiện tác vụ.
 _Avoid_: Tài khoản bị khóa, Tài khoản đã kích hoạt
 
+**Vai trò tác vụ**:
+Vai trò gắn với một nhóm công việc quản trị cụ thể mà Admin có thể giao cho Staff, chẳng hạn quản lý danh mục hoặc quản lý sản phẩm.
+
 **Delivery Claim** (Nhận đơn):
 Thao tác Shipper tự nhận trách nhiệm giao một Order ở trạng thái Đang giao. Thao tác chuyển Order sang Chờ nhận hàng và xác định Shipper phụ trách.
 

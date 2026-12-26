@@ -60,11 +60,11 @@ const postShipperDirections = (send, baseUrl, orderId, userId, payload = VALID_R
 test("POST /api/shipper/orders/:id/directions kiểm quyền, đơn hợp lệ và ánh xạ lỗi Vietmap", async (t) => {
   const send = globalThis.fetch;
   const users = {
-    1: { id: 1, role: "shipper", status: 1 },
-    2: { id: 2, role: "customer", status: 1 },
-    3: { id: 3, role: "staff", status: 1 },
-    4: { id: 4, role: "admin", status: 1 },
-    5: { id: 5, role: "shipper", status: 0 },
+    1: { id: 1, role: "shipper", status: 1, session_version: 0 },
+    2: { id: 2, role: "customer", status: 1, session_version: 0 },
+    3: { id: 3, role: "staff", status: 1, session_version: 0 },
+    4: { id: 4, role: "admin", status: 1, session_version: 0 },
+    5: { id: 5, role: "shipper", status: 0, session_version: 0 },
   };
   t.mock.method(User, "findByPk", (id) => users[id] || null);
   let accessibleOrder = { id: 101 };
@@ -197,7 +197,7 @@ test("POST /api/shipper/orders/:id/directions kiểm quyền, đơn hợp lệ v
 
 test("POST /api/shipper/orders/:id/directions giới hạn 30 lượt/phút mỗi Shipper", async (t) => {
   const send = globalThis.fetch;
-  t.mock.method(User, "findByPk", (id) => ({ id, role: "shipper", status: 1 }));
+  t.mock.method(User, "findByPk", (id) => ({ id, role: "shipper", status: 1, session_version: 0 }));
   t.mock.method(Order, "findOne", async () => ({ id: 202 }));
   t.mock.method(Order, "count", async () => 1);
 
