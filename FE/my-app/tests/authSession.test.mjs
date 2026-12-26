@@ -14,6 +14,8 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const vite = await createServer({ server: { middlewareMode: true, ws: false }, appType: "custom" });
 const { AuthProvider, useAuth } = await vite.ssrLoadModule("/src/contexts/authContext.jsx");
+const { AuthModalProvider, useAuthModal } = await vite.ssrLoadModule("/src/contexts/authModalContext.jsx");
+const { default: Login } = await vite.ssrLoadModule("/src/auth/login.jsx");
 const { cartService } = await vite.ssrLoadModule("/src/services/api/client/cartService.js");
 const { reviewService } = await vite.ssrLoadModule("/src/services/api/client/reviewService.js");
 const { API_BASE_URL } = await vite.ssrLoadModule("/src/constants/api.js");
@@ -312,4 +314,50 @@ test("trang xác nhận đơn chỉ hiển thị cho chủ phiên đang đăng n
     state: { order: { id: 7, user_id: 1, receiver_name: "Người nhận" } },
   }));
   assert.equal(rootElement.textContent, "Trang chủ");
+});
+
+test("login giữ modal và báo lỗi nếu /me không xác thực được phiên sau khi login 200", async () => {
+  let modal;
+  function LoginProbe() {
+    auth = useAuth();
+    modal = useAuthModal();
+    return React.createElement(Login);
+  }
+  const router = createMemoryRouter(
+    [{ path: "/", Component: LoginProbe }],
+    { initialEntries: ["/"] },
+  );
+  await act(async () => {
+    root.render(
+      React.createElement(
+        AuthProvider,
+        null,
+        React.createElement(AuthModalProvider, null, React.createElement(RouterProvider, { router })),
+      ),
+    );
+  });
+  await respond(requests.at(-1), { message: "Unauthorized" }, 401);
+  await act(async () => modal.openLogin());
+  assert.equal(modal.isOpen, true);
+
+  const form = rootElement.querySelector("form");
+  await act(async () => {
+    form.dispatchEvent(new dom.window.Event("submit", { bubbles: true, cancelable: true }));
+  });
+  await respond(requests.at(-1), { success: true, data: { user: { id: 2, name: "Khách" } } }, 200);
+  await respond(requests.at(-1), { message: "Unauthorized" }, 401);
+
+  assert.equal(modal.isOpen, true);
+  assert.equal(auth.isAuthenticated, false);
+  assert.match(rootElement.textContent, /Không thể xác thực phiên đăng nhập/);
+
+  await act(async () => {
+    form.dispatchEvent(new dom.window.Event("submit", { bubbles: true, cancelable: true }));
+  });
+  await respond(requests.at(-1), { success: true, data: { user: { id: 2, name: "Khách" } } }, 200);
+  await respond(requests.at(-1), { data: { user: { id: 2, name: "Khách", role: "customer" } } }, 200);
+
+  assert.equal(modal.isOpen, false);
+  assert.equal(auth.isAuthenticated, true);
+  assert.equal(auth.user?.name, "Khách");
 });
