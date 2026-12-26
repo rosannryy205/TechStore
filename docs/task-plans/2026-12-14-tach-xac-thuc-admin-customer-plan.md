@@ -1,6 +1,6 @@
 # Kế hoạch — Tách xác thực Admin và Customer
 
-Ngày tạo **2026-12-14**. Trạng thái **M1 đã triển khai, chờ nghiệm thu. M2 và M3 chờ duyệt**. [Biên bản yêu cầu](../interviews/2026-12-14-tach-xac-thuc-admin-customer-interview.md) · [Code Review Guide M1](../code-changes/2026-12-14-tach-xac-thuc-admin-customer-change-log.md)
+Ngày tạo **2026-12-14**. M1 đã triển khai. Phê duyệt và kết quả từ M2 được theo dõi trong [kế hoạch Phân quyền Admin](2026-12-20-phan-quyen-admin-plan.md). [Biên bản yêu cầu](../interviews/2026-12-14-tach-xac-thuc-admin-customer-interview.md) · [Code Review Guide M1](../code-changes/2026-12-14-tach-xac-thuc-admin-customer-change-log.md)
 
 ## 1. Hành vi trước và sau
 

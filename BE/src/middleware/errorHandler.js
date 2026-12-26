@@ -11,6 +11,7 @@ const errorHandler = (err, req, res, next) => {
     success: false,
     message,
     ...(typeof err.code === "string" && (statusCode < 500 || err.code === "CANCELLATION_FAILED") ? { code: err.code } : {}),
+    ...(statusCode === 409 && err.code === "SHIPPER_ACTIVE_ORDERS" ? { active_order_count: err.active_order_count } : {}),
   });
 };
 

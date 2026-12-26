@@ -11,6 +11,7 @@ export default function AdminDashboard() {
     <div className="p-4 md:p-6 lg:p-8 bg-[#f5f5f7]">
       <div className="mx-auto max-w-7xl">
         <DashboardHeader />
+        <p className="mb-4 text-sm text-[#333333]">Bảng điều khiển đang hiển thị số liệu mẫu.</p>
         <DashboardStatsGrid stats={statsData} />
         <DashboardChartsGrid chartData={chartData} />
         <RecentOrdersSection orders={recentOrders} />

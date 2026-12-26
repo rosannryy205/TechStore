@@ -272,6 +272,52 @@ for (const { role, userId } of [{ role: "admin", userId: 1 }, { role: "staff", u
   });
 }
 
+test("Staff quản lý từng nhóm catalog và chỉ đọc dữ liệu tham chiếu của nhóm khác", async () => {
+  const staff = await User.create({ email: "catalog-roles@example.test", role: "staff" });
+  const token = cookie(staff.id);
+  const changeRoles = async (...roles) => {
+    const result = await api(`/api/admin/users/${staff.id}/staff-roles`, {
+      method: "PUT", body: { staff_task_roles: roles }, token: cookie(1),
+    });
+    assert.equal(result.status, 200);
+  };
+  const attributes = "/api/admin/variant-attributes";
+  await changeRoles("categories");
+  assert.equal((await api("/api/admin/brands", { token })).status, 200);
+  assert.equal((await api("/api/admin/categories", {
+    token, method: "POST", body: { name: "Danh mục M3", slug: "danh-muc-m3", brandIds: [1] },
+  })).status, 201);
+  const files = await uploadSnapshot();
+  const deniedUpload = new FormData();
+  deniedUpload.set("images", new Blob(["catalog-test"], { type: "image/png" }), "denied.png");
+  const denied = await api("/api/admin/products", { token, method: "POST", body: deniedUpload });
+  assert.equal(denied.status, 403);
+  assert.equal(denied.payload.code, "STAFF_TASK_FORBIDDEN");
+  assert.deepEqual(await uploadSnapshot(), files);
+
+  await changeRoles("brands", "variant_attributes");
+  assert.equal((await api("/api/admin/brands", {
+    token, method: "POST", body: { name: "Thương hiệu M3", slug: "thuong-hieu-m3" },
+  })).status, 201);
+  const created = await api(attributes, {
+    token, method: "POST", body: { name: "thuoc_tinh_m3", display_name: "Thuộc tính M3", type: "select" },
+  });
+  assert.equal(created.status, 201);
+  const attribute = `${attributes}/${created.payload.data.id}`;
+  assert.equal((await api(`${attribute}/options`, { token, method: "POST", body: { value: "M3" } })).status, 201);
+
+  await changeRoles("products");
+  assert.equal((await api(attributes, { token })).status, 200);
+  assert.equal((await api(`${attribute}/options`, { token, method: "POST", body: { value: "M3 denied" } })).status, 403);
+  const product = new FormData();
+  product.set("name", "Sản phẩm M3");
+  product.set("category_id", "1");
+  product.set("brand_id", "1");
+  product.set("description", "Fixture");
+  product.set("variants", JSON.stringify([{ sku: "M3-ROLE", price: 100, stock: 1 }]));
+  assert.equal((await api("/api/admin/products", { token, method: "POST", body: product })).status, 201);
+});
+
 test("Admin/Staff active vẫn phải qua validator sau guard", async () => {
   for (const userId of [1, 2]) {
     for (const route of ["products", "brands", "categories", "variant-attributes", "variant-attributes/1/options"]) {

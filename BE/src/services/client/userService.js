@@ -1,9 +1,13 @@
+const { Op } = require("sequelize");
+
 const User = require("../../models/userModel");
 const { toPrivateUser, USER_PRIVATE_FIELDS } = require("../../utils/userSerializer");
+const { PENDING_INTERNAL_STATUS } = require("../../utils/internalAccount");
 
 const getAllUsers = async () => {
   const users = await User.findAll({
     attributes: [...USER_PRIVATE_FIELDS],
+    where: { status: { [Op.ne]: PENDING_INTERNAL_STATUS } },
   });
 
   return users.map(toPrivateUser);

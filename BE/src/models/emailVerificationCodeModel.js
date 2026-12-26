@@ -24,6 +24,16 @@ const emailVerificationCodeModel = sequelize.define(
       type: DataTypes.DATE,
       allowNull: true,
     },
+    purpose: {
+      type: DataTypes.STRING(16),
+      allowNull: false,
+      defaultValue: "customer",
+    },
+    failed_attempts: {
+      type: DataTypes.TINYINT.UNSIGNED,
+      allowNull: false,
+      defaultValue: 0,
+    },
   },
   {
     tableName: "email_verification_codes",

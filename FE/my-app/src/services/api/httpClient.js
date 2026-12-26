@@ -1,5 +1,6 @@
 import { API_BASE_URL } from "@/constants/api";
 
+export const STAFF_ACCESS_CHANGED_EVENT = "auth:staff-access-changed";
 export const AUTH_UNAUTHORIZED_EVENT = "auth:unauthorized";
 
 /**
@@ -28,6 +29,11 @@ export async function httpRequest(endpoint, { notifySessionRejection = true, ...
       || (response.status === 403 && payload?.code === "ACCOUNT_LOCKED");
     if (notifySessionRejection && isSessionRejected && !options.signal?.aborted && typeof window !== "undefined") {
       window.dispatchEvent(new window.CustomEvent(AUTH_UNAUTHORIZED_EVENT, { detail: payload }));
+    }
+
+    if (response.status === 403 && payload?.code === "STAFF_TASK_FORBIDDEN" &&
+      !options.signal?.aborted && typeof window !== "undefined") {
+      window.dispatchEvent(new window.CustomEvent(STAFF_ACCESS_CHANGED_EVENT));
     }
 
     const errorMsg = payload?.message || `Lỗi HTTP: ${response.status}`;

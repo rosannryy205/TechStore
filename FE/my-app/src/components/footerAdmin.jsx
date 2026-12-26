@@ -1,3 +1,5 @@
+import { useAuth } from "../contexts/authContext";
+import { canAccessAdminPath } from "../utils/adminTaskAccess";
 
 import { Link } from "react-router-dom";
 import { handleNavigationLinkClick } from "@/utils/scroll";
@@ -75,6 +77,11 @@ function StatusDot({ ok }) {
    FOOTER ADMIN
    ═══════════════════════════════════════════════════════════════ */
 export default function FooterAdmin() {
+  const { user } = useAuth();
+  const columns = FOOTER_COLUMNS.map((column) => ({
+    ...column,
+    links: column.links.filter(({ href }) => !href.startsWith("/admin/") || canAccessAdminPath(user, href)),
+  })).filter(({ links }) => links.length);
   return (
     <footer
       id="admin-footer"
@@ -118,7 +125,7 @@ export default function FooterAdmin() {
       ═══════════════════════════════════════ */}
       <div className="max-w-360 mx-auto px-4 sm:px-6 lg:px-10 py-10 sm:py-12">
         <div className="grid grid-cols-2 md:grid-cols-3 gap-8">
-          {FOOTER_COLUMNS.map((col) => (
+          {columns.map((col) => (
             <div key={col.heading}>
               {/* Heading — caption-strong 14px / 600 / -0.224px */}
               <h4

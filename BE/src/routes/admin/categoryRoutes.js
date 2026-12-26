@@ -5,7 +5,7 @@ const categoryValidator = require("../../validators/categoryValidators");
 const requireAuth = require("../../middleware/requireAuth");
 const requireCatalogOperator = require("../../middleware/requireCatalogOperator");
 
-router.use(requireAuth, requireCatalogOperator);
+router.use(requireAuth, requireCatalogOperator("categories"));
 
 router.post(
   "/",

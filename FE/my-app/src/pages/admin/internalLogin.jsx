@@ -8,7 +8,7 @@ export default function InternalLogin() {
   const { error, isLoadingSession, isSubmitting, login, role } = useInternalLogin();
 
   if (role === "shipper") return <Navigate to="/shipper" replace />;
-  if (role === "admin" || role === "staff") return <Navigate to="/admin/dashboard" replace />;
+  if (role === "admin" || role === "staff") return <Navigate to="/admin" replace />;
 
   function handleSubmit(event) {
     event.preventDefault();
@@ -32,7 +32,7 @@ export default function InternalLogin() {
           {isSubmitting ? "Đang đăng nhập…" : "Đăng nhập"}
         </button>
       </form>
-      {import.meta.env.DEV && <Link to="/admin/register" className={`${LINK_CLASS} mt-3`}>Xem mẫu đăng ký nội bộ</Link>}
+      <Link to="/admin/register" className={`${LINK_CLASS} mt-3`}>Đăng ký tài khoản nội bộ</Link>
     </InternalAuthLayout>
   );
 }

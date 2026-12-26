@@ -4,6 +4,7 @@ import { attributeService } from "@/services/api/admin/attributeService";
 export function useAdminAttributes() {
   const [attributes, setAttributes] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [loadError, setLoadError] = useState(null);
   const [error, setError] = useState(null);
   const [notification, setNotification] = useState({
     isOpen: false,
@@ -20,9 +21,11 @@ export function useAdminAttributes() {
   useEffect(() => {
     let ignore = false;
     const loadAttributes = async () => {
-      const data = await attributeService.getAttributes();
-      if (!ignore) {
-        setAttributes(data);
+      try {
+        const attributes = await attributeService.getAttributes();
+        if (!ignore) setAttributes(attributes);
+      } catch (failure) {
+        if (!ignore) setLoadError(failure.message);
       }
     };
     loadAttributes();
@@ -56,7 +59,7 @@ export function useAdminAttributes() {
       };
 
       const res = await attributeService.createAttribute(newAttribute);
-      const created = res.data || { id: Date.now(), ...newAttribute };
+      const created = res.data;
 
       setAttributes((prev) => [...prev, created]);
       setFormData({
@@ -79,6 +82,7 @@ export function useAdminAttributes() {
 
   return {
     attributes,
+    loadError,
     isLoading,
     error,
     notification,

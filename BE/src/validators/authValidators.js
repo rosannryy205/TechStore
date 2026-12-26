@@ -69,9 +69,25 @@ const registerRules = () => [
     .withMessage("Verification code must be 6 digits"),
 ];
 
+const internalEmailRule = () =>
+  body("email", "Email không hợp lệ.").isString().bail().trim().isLength({ max: 255 }).isEmail().normalizeEmail();
+
+const internalRegisterRules = () => [
+  internalEmailRule(),
+  body("name", "Họ và tên phải có từ 1 đến 255 ký tự.").isString().bail().trim().isLength({ min: 1, max: 255 }),
+  body("phone", "Số điện thoại phải có từ 7 đến 15 chữ số, có thể bắt đầu bằng dấu +.")
+    .isString().bail().trim().matches(/^\+?\d{7,15}$/),
+  body("address", "Địa chỉ liên hệ phải có từ 1 đến 1000 ký tự.").isString().bail().trim().isLength({ min: 1, max: 1000 }),
+  body("password", "Mật khẩu phải có ít nhất 6 ký tự và tối đa 72 byte.").isString().bail().isLength({ min: 6 }).bail()
+    .custom((value) => Buffer.byteLength(value, "utf8") <= 72),
+  body("code", "Mã xác thực phải gồm 6 chữ số.").isString().bail().trim().matches(/^\d{6}$/),
+];
+
 module.exports = {
   handleValidationErrors,
   loginRules,
   sendCodeRules,
   registerRules,
+  internalEmailRule,
+  internalRegisterRules,
 };

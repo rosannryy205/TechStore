@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { AuthModalProvider } from "./contexts/authModalContext";
 import { AuthProvider, useAuth } from "./contexts/authContext";
 import Loading from "./components/loading";
@@ -24,12 +24,13 @@ import BrandManagement from "./pages/admin/brands/brandManagement";
 import AttributeManagement from "./pages/admin/attribute/attributeManagement";
 import OrderManagement from "./pages/admin/orders/orderManagement";
 import BannerManagement from "./pages/admin/banners/bannerManagement";
+import { canAccessAdminPath, getAdminLanding } from "./utils/adminTaskAccess";
 import NotFound from "./pages/client/404";
 
 const ShipperPreview = import.meta.env.DEV ? lazy(() => import("./pages/admin/shipperPreview")) : null;
 const Shipper = lazy(() => import("./pages/client/shipper"));
 const DeliveryAccess = lazy(() => import("./pages/admin/deliveryAccess"));
-const InternalRegisterPreview = import.meta.env.DEV ? lazy(() => import("./pages/admin/internalRegisterPreview")) : null;
+const InternalRegister = lazy(() => import("./pages/admin/internalRegisterPreview"));
 
 /**
  * RequireAdmin — guard bảo vệ route admin.
@@ -38,6 +39,7 @@ const InternalRegisterPreview = import.meta.env.DEV ? lazy(() => import("./pages
  * - Ngược lại => render layout admin.
  */
 function RequireAdmin({ children }) {
+  const { pathname } = useLocation();
   const { user, loading } = useAuth();
 
   if (loading) {
@@ -49,6 +51,9 @@ function RequireAdmin({ children }) {
     return <Navigate to="/admin/login" replace />;
   }
 
+  if (pathname.replace(/\/+$/, "").toLowerCase() !== "/admin" && !canAccessAdminPath(user, pathname)) {
+    return <Navigate to={getAdminLanding(user)} replace />;
+  }
   return children;
 }
 
@@ -56,6 +61,19 @@ function RequireRole({ role, children, fallback = "/" }) {
   const { user, loading } = useAuth();
   if (loading) return <Loading variant="fullscreen" size="medium" text="Đang kiểm tra phiên…" />;
   return user?.role === role ? children : <Navigate to={fallback} replace />;
+}
+
+function AdminLanding() {
+  const { user } = useAuth();
+  const landing = getAdminLanding(user);
+
+  if (landing !== "/admin") return <Navigate to={landing} replace />;
+  return (
+    <section className="flex-1 bg-[#f5f5f7] px-6 py-12 text-[#1d1d1f]">
+      <h1 className="text-[28px] leading-[1.14] font-semibold">Chưa có vai trò tác vụ</h1>
+      <p className="mt-2">Liên hệ quản trị viên để được cấp quyền truy cập.</p>
+    </section>
+  );
 }
 
 function App() {
@@ -80,13 +98,11 @@ function App() {
             </Route>
 
             <Route path="/admin/login" element={<InternalLogin />} />
-            {InternalRegisterPreview && (
-              <Route path="/admin/register" element={(
-                <Suspense fallback={<Loading text="Đang mở mẫu đăng ký…" />}>
-                  <InternalRegisterPreview />
-                </Suspense>
-              )} />
-            )}
+            <Route path="/admin/register" element={(
+              <Suspense fallback={<Loading text="Đang mở đăng ký…" />}>
+                <InternalRegister />
+              </Suspense>
+            )} />
             <Route
               path="/admin"
               element={
@@ -97,7 +113,7 @@ function App() {
             >
               <Route
                 index
-                element={<Navigate to="/admin/dashboard" replace />}
+                element={<AdminLanding />}
               />
               <Route path="dashboard" element={<AdminDashboard />} />
               <Route path="products" element={<ProductManagement />} />
