@@ -53,3 +53,9 @@ Trạng thái đã triển khai, chờ người dùng nghiệm thu. [Plan đã d
 - Chrome kiểm tra Tab/Enter khi tra cứu, focus sau phản hồi, nút tra cứu cao ít nhất 44 px và chiều rộng trang ở trạng thái thường và xác nhận. Cả ba kích thước đều qua các ca `404`, còn đơn, xung đột và thu hồi thành công. Giả lập API cho lượt trình duyệt, còn Backend được kiểm riêng qua API thật trên MySQL thử nghiệm.
 - Build Frontend báo cảnh báo bundle trên 500 kB và vẫn hoàn tất.
 - Điểm dừng sau khi bàn giao cả hai mốc đã duyệt. Quyết định nghiệm thu thuộc người dùng.
+
+## Kiểm tra GitGuardian trên PR #30
+
+- GitGuardian phát hiện hai mật khẩu test trong commit `eb9e753`, tại `internalAccountApproval.test.js` và `internalAccountsMigration.test.js`. Commit `649f8f0` đã bỏ hai giá trị cố định. Đã xác minh chúng vắng mặt ở cả đầu nhánh PR và đầu `main` trước khi đồng bộ.
+- Đã phân loại từng cảnh báo với lý do `Test credential` trên GitGuardian. Hai giá trị test vẫn nằm trong lịch sử của `main`.
+- Cả hai file test qua `node --check`. Lần chạy lại test tích hợp dừng ở bước kết nối MySQL cục bộ (`ECONNREFUSED`).
