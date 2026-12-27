@@ -3,7 +3,6 @@ const { randomUUID } = require("node:crypto");
 const { after, before, mock, test } = require("node:test");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
-const nodemailer = require("nodemailer");
 const { Sequelize } = require("sequelize");
 
 require("dotenv").config({ quiet: true });
@@ -14,11 +13,8 @@ process.env.DB_DIALECT = "mysql";
 process.env.JWT_SECRET = randomUUID();
 process.env.NODE_ENV = "development";
 Object.assign(process.env, {
-  SMTP_HOST: "mock.example.test",
-  SMTP_PORT: "587",
-  SMTP_USER: "test",
-  SMTP_PASS: "test",
-  MAIL_FROM: "techstore@example.test",
+  RESEND_API_KEY: "test-resend-key",
+  RESEND_FROM: "techstore@example.test",
   LOGIN_RATE_LIMIT_MAX: "20",
 });
 
@@ -68,12 +64,23 @@ const submitPendingAccount = async (email) => {
 };
 
 before(async () => {
-  mock.method(nodemailer, "createTransport", () => ({
-    sendMail: async ({ to, text }) => {
-      if (mailFailure) throw new Error("Synthetic SMTP failure");
-      deliveredCodes.set(to, text.match(/\b\d{6}\b/)[0]);
-    },
-  }));
+  const originalFetch = globalThis.fetch;
+  mock.method(globalThis, "fetch", async (input, options) => {
+    if (new URL(input).origin === baseUrl) return originalFetch(input, options);
+
+    assert.equal(input, "https://api.resend.com/emails");
+    assert.equal(options.method, "POST");
+    assert.equal(new Headers(options.headers).get("authorization"), "Bearer test-resend-key");
+    const { from, to, text } = JSON.parse(options.body);
+    assert.equal(from, "techstore@example.test");
+    assert.ok(Array.isArray(to));
+    assert.equal(to.length, 1);
+    const code = text.match(/\b\d{6}\b/)?.[0];
+    assert.ok(code);
+    if (mailFailure) return Response.json({ message: "Synthetic Resend failure" }, { status: 503 });
+    deliveredCodes.set(to[0], code);
+    return Response.json({ id: randomUUID() });
+  });
   assert.match(database, /^techstore_internal_account_test_\d+$/);
   connection = new Sequelize("mysql", process.env.DB_USER || "root", process.env.DB_PASSWORD || "", {
     host: process.env.DB_HOST || "localhost",
@@ -374,12 +381,14 @@ test("trùng email không phát mã, kiểm hồ sơ hợp lệ và giới hạn
   assert.equal((await post(REGISTER_URL, account)).status, 429);
 });
 
-test("lỗi khi ghi hồ sơ giữ OTP có thể thử lại và lỗi SMTP không báo đã gửi", async () => {
+test("lỗi khi ghi hồ sơ giữ OTP có thể thử lại và lỗi Resend không báo đã gửi", async () => {
   const email = "rollback@example.test";
   const account = profile(email);
   try {
     mailFailure = true;
-    assert.equal((await post(`${REGISTER_URL}/send-code`, { email })).status, 500);
+    const failed = await post(`${REGISTER_URL}/send-code`, { email });
+    assert.equal(failed.status, 500);
+    assert.equal(failed.payload.success, false);
     assert.equal(deliveredCodes.has(email), false);
   } finally {
     mailFailure = false;

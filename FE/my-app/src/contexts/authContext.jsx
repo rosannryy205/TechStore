@@ -48,7 +48,8 @@ export function AuthProvider({ children }) {
     try {
       const payload = await httpRequest("/api/auth/me", { signal: controller.signal });
       if (!controller.signal.aborted) {
-        const sessionUser = payload?.data?.user ?? null;
+        const sessionUser = payload?.data?.user;
+        if (!sessionUser?.id) throw new Error("Phản hồi phiên không hợp lệ.");
         setUser(sessionUser);
         return sessionUser;
       }

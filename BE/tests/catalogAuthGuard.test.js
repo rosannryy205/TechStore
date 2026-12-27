@@ -51,6 +51,28 @@ async function uploadSnapshot() {
   }));
 }
 
+test("tạo thuộc tính lưu mã và nhãn riêng cùng options theo thứ tự", async () => {
+  const route = "/api/admin/variant-attributes";
+  const token = cookie(1);
+  const options = ["Đỏ", "Xanh"];
+  const missingLabel = await api(route, {
+    token, method: "POST", body: { name: "color", options },
+  });
+  assert.equal(missingLabel.status, 400);
+  assert.ok(missingLabel.payload.errors.some((error) => error.path === "display_name"));
+
+  const created = await api(route, {
+    token, method: "POST", body: { name: "color", display_name: "Màu sắc", options },
+  });
+  assert.equal(created.status, 201);
+  const listed = await api(route, { token });
+  assert.equal(listed.status, 200);
+  const attribute = listed.payload.data.find(({ id }) => id === created.payload.data.id);
+  assert.equal(attribute.name, "color");
+  assert.equal(attribute.display_name, "Màu sắc");
+  assert.deepEqual(attribute.options.map(({ value }) => value), options);
+});
+
 before(async () => {
   assert.match(database, /^techstore_catalog_test_\d+$/);
   connection = new Sequelize("mysql", process.env.DB_USER || "root", process.env.DB_PASSWORD || "", {

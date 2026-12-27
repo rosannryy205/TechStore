@@ -4,6 +4,7 @@ import { generateSlug } from "@/utils/slugify";
 
 export function useAdminBrands() {
   const [brands, setBrands] = useState([]);
+  const [reloadKey, setReloadKey] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
   const [notification, setNotification] = useState({
@@ -20,14 +21,7 @@ export function useAdminBrands() {
   const [logo, setLogo] = useState(null);
   const [logoPreview, setLogoPreview] = useState(null);
 
-  const fetchBrands = useCallback(async () => {
-    try {
-      const data = await brandService.getBrands();
-      setBrands(data);
-    } catch (err) {
-      console.error("Lỗi khi tải danh sách thương hiệu:", err);
-    }
-  }, []);
+  const fetchBrands = useCallback(() => setReloadKey((key) => key + 1), []);
 
   useEffect(() => {
     let ignore = false;
@@ -45,7 +39,7 @@ export function useAdminBrands() {
     return () => {
       ignore = true;
     };
-  }, []);
+  }, [reloadKey]);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -84,7 +78,8 @@ export function useAdminBrands() {
 
       const res = await brandService.createBrand(payload);
 
-      setBrands((prev) => [...prev, res.data || res]);
+      setBrands((prev) => [res.data || res, ...prev]);
+      fetchBrands();
       setFormData({
         name: "",
         slug: "",
@@ -99,7 +94,7 @@ export function useAdminBrands() {
         type: "success",
       });
     } catch (err) {
-      setError(err?.message || "Lỗi khi thêm thương hiệu");
+      setError(err?.payload?.errors?.[0]?.msg || err?.message || "Lỗi khi thêm thương hiệu");
     } finally {
       setIsLoading(false);
     }

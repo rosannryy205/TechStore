@@ -34,47 +34,62 @@ export function ProductAttributesBuilder({
         <h3 className="text-sm font-medium text-gray-700">
           Tùy chọn biến thể (Admin thêm thủ công):
         </h3>
-        {productAttributes.map((pa, index) => (
-          <div
-            key={pa.localId}
-            className="flex flex-col sm:flex-row gap-4 items-start sm:items-center"
-          >
-            <div className="w-full sm:w-1/3">
-              <select
-                value={pa.attribute_id}
-                onChange={(e) =>
-                  onChangeAttribute(index, "attribute_id", e.target.value)
-                }
-                className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-[#0066cc] focus:outline-none focus:ring-1 focus:ring-[#0066cc]"
-              >
-                <option value="">-- Chọn thuộc tính --</option>
-                {variantAttributes.map((attr) => (
-                  <option key={attr.id} value={attr.id}>
-                    {attr.display_name}
-                  </option>
-                ))}
-              </select>
+        {productAttributes.map((pa, index) => {
+          const options = variantAttributes.find((attr) => String(attr.id) === String(pa.attribute_id))?.options;
+          const hintId = `product-attribute-options-${pa.localId}`;
+          return (
+            <div
+              key={pa.localId}
+              className="flex flex-col sm:flex-row gap-4 items-start sm:items-center"
+            >
+              <div className="w-full sm:w-1/3">
+                <select
+                  aria-label="Thuộc tính biến thể"
+                  value={pa.attribute_id}
+                  onChange={(e) =>
+                    onChangeAttribute(index, "attribute_id", e.target.value)
+                  }
+                  className="min-h-11 w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-[#0066cc] focus:outline-none focus:ring-1 focus:ring-[#0066cc]"
+                >
+                  <option value="">-- Chọn thuộc tính --</option>
+                  {variantAttributes.map((attr) => (
+                    <option key={attr.id} value={attr.id}>
+                      {attr.display_name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="flex w-full items-start gap-2 sm:w-2/3">
+                <div className="min-w-0 flex-1">
+                  <input
+                    type="text"
+                    aria-label="Giá trị thuộc tính"
+                    value={pa.values}
+                    onChange={(e) =>
+                      onChangeAttribute(index, "values", e.target.value)
+                    }
+                    aria-describedby={options?.length ? hintId : undefined}
+                    placeholder="Nhập giá trị, cách nhau bằng dấu phẩy (vd: Đen, Trắng, Đỏ)"
+                    className="min-h-11 w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-[#0066cc] focus:outline-none focus:ring-1 focus:ring-[#0066cc]"
+                  />
+                  {options?.length > 0 && (
+                    <p id={hintId} className="mt-1 wrap-anywhere text-xs text-gray-600">
+                      Gợi ý giá trị {options.map((option) => option.value).join(", ")}
+                    </p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  aria-label="Xóa dòng thuộc tính"
+                  onClick={() => onRemoveAttribute(index)}
+                  className="inline-flex size-11 shrink-0 items-center justify-center rounded-md text-gray-400 transition-colors hover:bg-red-50 hover:text-red-500 focus-visible:outline-2 focus-visible:outline-[#0071e3]"
+                >
+                  <TrashIcon className="h-5 w-5" aria-hidden="true" />
+                </button>
+              </div>
             </div>
-            <div className="w-full sm:w-2/3 flex gap-2">
-              <input
-                type="text"
-                value={pa.values}
-                onChange={(e) =>
-                  onChangeAttribute(index, "values", e.target.value)
-                }
-                placeholder="Nhập giá trị, cách nhau bằng dấu phẩy (vd: Đen, Trắng, Đỏ)"
-                className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-[#0066cc] focus:outline-none focus:ring-1 focus:ring-[#0066cc]"
-              />
-              <button
-                type="button"
-                onClick={() => onRemoveAttribute(index)}
-                className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-md transition-colors"
-              >
-                <TrashIcon className="h-5 w-5" />
-              </button>
-            </div>
-          </div>
-        ))}
+          );
+        })}
 
         <button
           type="button"

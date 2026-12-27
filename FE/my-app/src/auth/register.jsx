@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from "react";
+import { clientAuthService } from "@/services/api/client/authService";
 import { useAuthModal } from "../contexts/authModalContext";
 import InlineAlert from "../components/InlineAlert";
 import PasswordInput from "./passwordInput";
@@ -6,9 +7,6 @@ import PasswordStrengthHints from "./passwordStrengthHints";
 
 const SF_DISPLAY = "SF Pro Display, system-ui, -apple-system, sans-serif";
 const SF_TEXT = "SF Pro Text, system-ui, -apple-system, sans-serif";
-
-import { API_BASE_URL } from "@/constants/api";
-const REGISTER_ENDPOINT = `${API_BASE_URL}/api/register`;
 
 /**
  * Register form — rendered inside AuthModal.
@@ -33,49 +31,6 @@ export default function Register() {
 
   // Reference for the alert auto-dismiss timeout
   const alertTimeoutRef = useRef(null);
-
-  // ===== Shared API functions (keep all API calls in one place) =====
-  const api = {
-    async sendCode({ emailToSend }) {
-      const res = await fetch(`${REGISTER_ENDPOINT}/send-code`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: emailToSend }),
-        credentials: "include",
-      });
-
-      const payload = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(payload?.message || "Send code failed");
-      }
-
-      return payload;
-    },
-
-    async register({ email: regEmail, password: regPassword, code }) {
-      const res = await fetch(REGISTER_ENDPOINT, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: regEmail, password: regPassword, code }),
-        credentials: "include",
-      });
-
-      const payload = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(payload?.message || "Register failed");
-      }
-
-      return payload;
-    },
-  };
-
-  const alertVariantFromError = (err) => {
-    const msg = err?.message || "Error";
-    if (/code|verify/i.test(msg)) return "error";
-    if (/already|exists|tồn tại|used/i.test(msg)) return "error";
-    if (/success|thành công/i.test(msg)) return "success";
-    return "error";
-  };
 
   // Set alert state with auto-dismiss after 6 seconds
   const setInlineAlert = (next) => {
@@ -160,7 +115,7 @@ export default function Register() {
         return;
       }
 
-      await api.register({ email, password, code: verifyCode });
+      await clientAuthService.register({ email, password, code: verifyCode });
 
       setInlineAlert({
         variant: "success",
@@ -170,7 +125,7 @@ export default function Register() {
       if (openLogin) openLogin();
     } catch (err) {
       setInlineAlert({
-        variant: alertVariantFromError(err),
+        variant: "error",
         title: "Register failed",
         message: err?.message || "Please try again.",
       });
@@ -370,9 +325,7 @@ export default function Register() {
                     setSendCodeLoading(true);
                     setSendCodeCooldownSec(30);
 
-                    const payload = await api.sendCode({
-                      emailToSend: trimmedEmail,
-                    });
+                    const payload = await clientAuthService.sendRegistrationCode(trimmedEmail);
                     setInlineAlert({
                       variant: "success",
                       title: "Sent",
@@ -381,7 +334,6 @@ export default function Register() {
                         "Verification code sent. Check your email.",
                     });
                   } catch (err) {
-                    console.error("Send code error:", err);
                     setInlineAlert({
                       variant: "error",
                       title: "Send code failed",

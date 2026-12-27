@@ -21,7 +21,7 @@ export default function AttributeTable({ attributes = [] }) {
           <thead className="bg-gray-50">
             <tr>
               <th scope="col" className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
-                Tên biến thể
+                Nhãn và mã thuộc tính
               </th>
               <th scope="col" className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">
                 Các giá trị

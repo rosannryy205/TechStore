@@ -2,8 +2,6 @@ import assert from "node:assert/strict";
 import { after, afterEach, beforeEach, test } from "node:test";
 import { JSDOM } from "jsdom";
 import React, { act } from "react";
-import { createRoot } from "react-dom/client";
-import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { createServer } from "vite";
 
 const dom = new JSDOM('<div id="root"></div>', { url: "http://localhost/" });
@@ -12,12 +10,15 @@ globalThis.document = dom.window.document;
 globalThis.Event = dom.window.Event;
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
+const { createRoot } = await import("react-dom/client");
+const { createMemoryRouter, RouterProvider } = await import("react-router-dom");
 const vite = await createServer({ server: { middlewareMode: true, ws: false }, appType: "custom" });
 const { AuthProvider, useAuth } = await vite.ssrLoadModule("/src/contexts/authContext.jsx");
 const { AuthModalProvider, useAuthModal } = await vite.ssrLoadModule("/src/contexts/authModalContext.jsx");
 const { default: Login } = await vite.ssrLoadModule("/src/auth/login.jsx");
 const { cartService } = await vite.ssrLoadModule("/src/services/api/client/cartService.js");
 const { reviewService } = await vite.ssrLoadModule("/src/services/api/client/reviewService.js");
+const { httpRequest, AUTH_UNAUTHORIZED_EVENT } = await vite.ssrLoadModule("/src/services/api/httpClient.js");
 const { API_BASE_URL } = await vite.ssrLoadModule("/src/constants/api.js");
 const { defaultProductImage } = await vite.ssrLoadModule("/src/utils/imageHelper.js");
 const { default: CommentSection } = await vite.ssrLoadModule("/src/components/comments/commentSection.jsx");
@@ -67,6 +68,56 @@ after(async () => {
   await act(async () => root.unmount());
   await vite.close();
   dom.window.close();
+});
+
+test("HTTP client từ chối phản hồi 2xx sai JSON và phân biệt 204 hợp lệ", async () => {
+  for (const body of ["<html>Proxy fallback</html>", "", "null", "[]"]) {
+    const result = assert.rejects(httpRequest("/api/cart"), (error) => {
+      assert.match(error.message, /Phản hồi API không hợp lệ/);
+      assert.equal(error.status, undefined);
+      return true;
+    });
+    requests.at(-1).resolve(new Response(body, { status: 200 }));
+    await result;
+  }
+  const empty = httpRequest("/api/cart", { method: "DELETE" });
+  requests.at(-1).resolve(new Response(null, { status: 204 }));
+  assert.deepEqual(await empty, {});
+});
+
+test("HTTP client giữ status/payload và dùng chi tiết validator khi thiếu message", async () => {
+  for (const [status, payload, message] of [
+    [400, { errors: [{ msg: "Slug không hợp lệ" }] }, "Slug không hợp lệ"],
+    [401, { message: "Unauthorized" }, "Unauthorized"],
+    [403, { message: "Forbidden", code: "FORBIDDEN" }, "Forbidden"],
+    [404, undefined, "Lỗi HTTP: 404"],
+    [429, { message: "Thử lại sau" }, "Thử lại sau"],
+    [500, { message: "Lỗi máy chủ" }, "Lỗi máy chủ"],
+  ]) {
+    const result = assert.rejects(httpRequest("/api/cart"), { status, message, payload: payload ?? {} });
+    requests.at(-1).resolve(payload ? Response.json(payload, { status }) : new Response("<html>404</html>", { status }));
+    await result;
+  }
+});
+
+test("HTTP client giữ header có sẵn và bỏ 401 từ request đã hủy", async (t) => {
+  const rejectedSession = t.mock.fn();
+  window.addEventListener(AUTH_UNAUTHORIZED_EVENT, rejectedSession);
+  t.after(() => window.removeEventListener(AUTH_UNAUTHORIZED_EVENT, rejectedSession));
+  const controller = new AbortController();
+  const result = assert.rejects(httpRequest("/api/cart", {
+    method: "POST",
+    body: "{}",
+    headers: new Headers({ "content-type": "application/vnd.api+json" }),
+    credentials: "omit",
+    signal: controller.signal,
+  }), { name: "AbortError" });
+  assert.equal(new Headers(requests.at(-1).options.headers).get("content-type"), "application/vnd.api+json");
+  assert.equal(requests.at(-1).options.credentials, "omit");
+  controller.abort();
+  requests.at(-1).resolve(Response.json({ message: "Unauthorized" }, { status: 401 }));
+  await result;
+  assert.equal(rejectedSession.mock.callCount(), 0);
 });
 
 test("403 theo vai trò giữ phiên, 401 xóa phiên và phản hồi me cũ không khôi phục phiên", async () => {
@@ -158,6 +209,54 @@ test("Review giữ dữ liệu multipart và cho phép thử tải lại khi API
   await act(async () => retry.click());
   await respond(requests.at(-1), { data: [{ id: 7, rating: 5, content: "Review đã tải lại" }] });
   assert.match(rootElement.textContent, /Review đã tải lại/);
+});
+
+test("Admin giữ bản nháp khi gửi phản hồi lỗi và tải lại sau khi gửi thành công", async () => {
+  await mount({ showReviews: true });
+  await respond(requests.find(({ url }) => url.endsWith("/api/auth/me")), {
+    data: { user: { id: 1, role: "admin" } },
+  });
+  const comment = { id: 7, rating: 5, content: "Review kiểm thử" };
+  const otherComment = { id: 8, rating: 4, content: "Review thứ hai" };
+  await respond(requests.find(({ url }) => url.includes("/api/reviews?")), { data: [comment, otherComment] });
+  const replyButtons = document.querySelectorAll('[aria-label="Trả lời bình luận"]');
+  await act(async () => replyButtons[0].click());
+  const reply = document.querySelector('[aria-label="Nội dung phản hồi"]');
+  const form = reply.form;
+  const enter = (input, value) => act(async () => {
+    const { set } = Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype, "value");
+    set.call(input, value);
+    input.dispatchEvent(new dom.window.Event("input", { bubbles: true }));
+  });
+  await enter(reply, "Cảm ơn bạn");
+  const submit = () => form.dispatchEvent(new dom.window.Event("submit", { bubbles: true, cancelable: true }));
+  await act(async () => { submit(); submit(); });
+  const write = requests.at(-1);
+  assert.equal(requests.filter(({ url }) => url.endsWith("/7/replies")).length, 1);
+  assert.equal(write.options.credentials, "include");
+  assert.deepEqual(JSON.parse(write.options.body), { content: "Cảm ơn bạn" });
+  await respond(write, { message: "Thử lại sau" }, 503);
+  assert.equal(document.querySelector('[aria-label="Nội dung phản hồi"]').value, "Cảm ơn bạn");
+  assert.match(rootElement.textContent, /Thử lại sau/);
+
+  await act(async () => { submit(); });
+  await respond(requests.at(-1), { success: true, data: {} }, 201);
+  assert.equal(reply.value, "Cảm ơn bạn");
+  assert.match(rootElement.textContent, /Chưa xác nhận được/);
+  await act(async () => rootElement.querySelector('[role=alert] button').click());
+  await respond(requests.at(-1), { message: "Tải lại lỗi" }, 503);
+  assert.equal(reply.value, "Cảm ơn bạn");
+
+  await act(async () => replyButtons[1].click());
+  const otherReply = document.querySelectorAll('[aria-label="Nội dung phản hồi"]')[1];
+  await enter(otherReply, "Bản nháp khác");
+  await act(async () => { submit(); });
+  await respond(requests.at(-1), { success: true, data: { id: 12 } }, 201);
+  const read = requests.at(-1);
+  assert.match(read.url, /\/api\/reviews\?productId=/);
+  await respond(read, { data: [{ ...comment, replies: [{ id: 12, content: "Cảm ơn bạn" }] }, otherComment] });
+  assert.match(rootElement.textContent, /Cảm ơn bạn/);
+  assert.deepEqual([...document.querySelectorAll('[aria-label="Nội dung phản hồi"]')].map(({ value }) => value), ["Bản nháp khác"]);
 });
 
 test("sau khi mất phiên, giỏ không hiển thị lại khi phản hồi cũ đến", async () => {
@@ -360,4 +459,29 @@ test("login giữ modal và báo lỗi nếu /me không xác thực được phi
   assert.equal(modal.isOpen, false);
   assert.equal(auth.isAuthenticated, true);
   assert.equal(auth.user?.name, "Khách");
+
+  await act(async () => modal.openLogin());
+  await act(async () => {
+    form.dispatchEvent(new dom.window.Event("submit", { bubbles: true, cancelable: true }));
+  });
+  const login = requests.at(-1);
+  assert.ok(login.url.endsWith("/api/auth/login"));
+  assert.equal(login.options.credentials, "include");
+  await respond(login, { message: "Invalid credentials" }, 401);
+  assert.equal(auth.user?.id, 2);
+  assert.equal(modal.isOpen, true);
+  assert.match(rootElement.textContent, /Invalid credentials/);
+
+  await act(async () => {
+    form.dispatchEvent(new dom.window.Event("submit", { bubbles: true, cancelable: true }));
+  });
+  await act(async () => {
+    requests.at(-1).resolve(new Response("<html>Corrupt login response</html>"));
+  });
+  const reconciled = requests.at(-1);
+  assert.ok(reconciled.url.endsWith("/api/auth/me"));
+  await respond(reconciled, { data: { user: { id: 3, name: "Phiên mới", role: "customer" } } });
+  assert.equal(auth.user?.id, 3);
+  assert.equal(modal.isOpen, true);
+  assert.match(rootElement.textContent, /Phản hồi API không hợp lệ/);
 });

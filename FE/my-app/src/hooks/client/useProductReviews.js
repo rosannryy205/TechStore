@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { reviewService } from "@/services/api/client/reviewService";
 
 export function useProductReviews(productId, userId) {
-  const [comments, setComments] = useState([]);
+  const [reviewList, setReviewList] = useState({ productId: null, comments: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [submission, setSubmission] = useState(null);
@@ -27,11 +27,11 @@ export function useProductReviews(productId, userId) {
       setError(null);
       try {
         const payload = await reviewService.getReviews(productId, { signal: controller.signal });
-        if (!controller.signal.aborted) setComments(payload?.data ?? []);
+        if (!controller.signal.aborted) setReviewList({ productId, comments: payload?.data ?? [] });
       } catch {
         if (controller.signal.aborted) return;
         setError("Không thể tải bình luận. Vui lòng thử lại.");
-        setComments([]);
+        setReviewList((previous) => previous.productId === productId ? previous : { productId, comments: [] });
       } finally {
         if (!controller.signal.aborted) setLoading(false);
       }
@@ -64,13 +64,14 @@ export function useProductReviews(productId, userId) {
     try {
       const payload = await reviewService.likeReview(comment.id, { signal });
       if (signal.aborted) return;
-      setComments((previousComments) =>
-        previousComments.map((previousComment) =>
+      setReviewList((previous) => ({
+        ...previous,
+        comments: previous.comments.map((previousComment) =>
           previousComment.id === comment.id
             ? { ...previousComment, likeCount: payload?.data?.likeCount ?? previousComment.likeCount }
             : previousComment,
         ),
-      );
+      }));
     } catch (error) {
       if (!signal.aborted) setError(error?.message || "Không thể thích bình luận.");
     }
@@ -78,19 +79,26 @@ export function useProductReviews(productId, userId) {
 
   const handleReply = async (comment, replyText) => {
     const signal = reviewSession.current?.signal;
-    if (!signal || signal.aborted) return;
+    if (!signal || signal.aborted) return false;
 
+    setError(null);
     try {
-      await reviewService.replyToReview(comment.id, replyText, { signal });
-      if (!signal.aborted) reloadReviews();
+      const payload = await reviewService.replyToReview(comment.id, replyText, { signal });
+      if (signal.aborted) return false;
+      if (payload?.success !== true || !payload.data?.id) {
+        throw new Error("Chưa xác nhận được phản hồi đã lưu. Hãy tải lại đánh giá trước khi gửi lại.");
+      }
+      reloadReviews();
+      return true;
     } catch (error) {
       if (!signal.aborted) setError(error?.message || "Không thể trả lời bình luận.");
+      return false;
     }
   };
 
   return {
-    comments,
-    loading,
+    comments: reviewList.productId === productId ? reviewList.comments : [],
+    loading: Boolean(productId && (reviewList.productId !== productId || (loading && !reviewList.comments.length))),
     error,
     isSubmitting,
     reloadReviews,

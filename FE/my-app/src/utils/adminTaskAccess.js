@@ -15,7 +15,7 @@ export function hasLegacyAdminAccess(user) {
 
 export function canAccessAdminPath(user, href) {
   const path = href.split("?")[0].replace(/\/+$/, "").toLowerCase();
-  if (path === "/admin/customers/roles") return user?.role === "admin";
+  if (path === "/admin/customers/roles" || path === "/admin/comments") return user?.role === "admin";
   if (hasLegacyAdminAccess(user)) return true;
   if (user?.role !== "staff") return false;
 

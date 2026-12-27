@@ -2,6 +2,7 @@ import { MagnifyingGlassIcon, XMarkIcon, FunnelIcon } from "@heroicons/react/24/
 
 export default function OrderFilterBar({
   searchTerm = "",
+  searchLimit,
   onSearchChange,
   paymentMethod = "all",
   onPaymentMethodChange,
@@ -30,9 +31,10 @@ export default function OrderFilterBar({
           </div>
           <input
             type="text"
-            className="block w-full rounded-xl border-0 py-2.5 pl-10 pr-9 text-[#1d1d1f] ring-1 ring-inset ring-gray-200 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-[#0066cc] text-[14px] bg-[#fbfbfd] transition-all outline-none"
+            className="block min-h-11 w-full rounded-xl border-0 py-2.5 pl-10 pr-9 text-[#1d1d1f] ring-1 ring-inset ring-gray-200 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-[#0066cc] text-[14px] bg-[#fbfbfd] transition-all outline-none"
             placeholder="Tìm theo mã đơn #TS-..., tên khách hàng, số điện thoại hoặc email..."
             value={searchTerm}
+            aria-describedby="order-search-limit"
             onChange={(e) => onSearchChange(e.target.value)}
           />
           {searchTerm && (
@@ -58,6 +60,7 @@ export default function OrderFilterBar({
           </button>
         )}
       </div>
+      <p id="order-search-limit" className="text-xs text-gray-500">Tìm kiếm tối đa {searchLimit} ký tự.</p>
 
       {/* Hàng 2: Các bộ lọc dạng dropdown */}
       <div className="flex items-center gap-2 flex-wrap pt-1 border-t border-gray-100 text-xs">

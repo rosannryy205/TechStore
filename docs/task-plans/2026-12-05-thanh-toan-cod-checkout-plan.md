@@ -1,6 +1,6 @@
 # OPT-012 — Checkout chỉ hiển thị COD
 
-Ngày tạo 05/12/2026 · Trạng thái chờ duyệt thay đổi API.
+Ngày tạo 05/12/2026 · Người dùng duyệt mốc 2 ngày 26/12/2026. Đã triển khai và kiểm chứng, chờ nghiệm thu. [Kết quả mốc 2](../code-changes/2026-12-26-dong-bo-api-change-log.md#mốc-2--checkout-cod)
 
 ## Mục tiêu và quyết định nghiệp vụ
 

@@ -40,12 +40,11 @@ const createOrderRules = () => [
 
   body("address").trim().notEmpty().withMessage("Shipping address is required"),
 
-  // Validator nhận cả bank, nhưng ENUM của Order và bước duyệt đơn hiện chỉ hỗ trợ cod, vnpay, momo.
   body("payment_method")
     .optional()
     .trim()
-    .isIn(["cod", "vnpay", "momo", "bank"])
-    .withMessage("Payment method must be one of: cod, vnpay, momo, bank"),
+    .isIn(["cod", "vnpay", "momo"])
+    .withMessage("Payment method must be one of: cod, vnpay, momo"),
 
   body("note")
     .optional()
