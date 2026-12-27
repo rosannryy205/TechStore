@@ -19,6 +19,8 @@ Trạng thái **Đã triển khai và migrate trên pj26** · Chờ review độ
 
 ## 3. Luồng xử lý
 
+- [Bộ lọc đơn](../../FE/my-app/src/hooks/admin/useAdminOrders.js#L153) giới hạn 100 ký tự sau khi trim theo cách đếm của BE. Nhập quá giới hạn giữ truy vấn và kết quả cũ, đồng thời hiện thông báo. [Đồng bộ API · M3](2026-12-26-dong-bo-api-change-log.md#mốc-3--danh-mục-và-bộ-lọc)
+
 - Admin mở đơn COD Đang chuẩn bị → API cung cấp `next_status: shipping` → bấm Đang giao hàng tại danh sách → gửi trạng thái hiện tại và đích → đơn rời bộ lọc Đang chuẩn bị, thanh toán COD vẫn chờ.
 - Đơn VNPAY chưa thanh toán → API trả `next_status: null` → hàng đơn chỉ có thao tác xem chi tiết. Nếu gửi yêu cầu chuyển qua API, backend từ chối.
 - Migration đọc định nghĩa cột → nhận một trong hai phiên bản ENUM cũ đã biết → cập nhật thứ tự. Khi định nghĩa đã đúng, bỏ qua lệnh đổi cột.
@@ -28,8 +30,8 @@ Trạng thái **Đã triển khai và migrate trên pj26** · Chờ review độ
 | Ưu tiên | File, hàm và dòng | Logic và lý do | Rủi ro nếu sai | Cách tự kiểm chứng |
 | --- | --- | --- | --- | --- |
 | Cao | [BE/src/models/orderModel.js · order_status:64](../../BE/src/models/orderModel.js#L64) · [BE/src/migrations/addShipperDelivery.js · updateEnum:4](../../BE/src/migrations/addShipperDelivery.js#L4) | Đồng bộ tập giá trị và thứ tự trong model với MySQL. Chấp nhận hai phiên bản schema cũ và chạy lặp an toàn. | Ghi kết quả thất bại lỗi hoặc database đã migrate không nâng cấp được. | Chạy `shipperMigration.test.js` và đối chiếu định nghĩa cột. |
-| Cao | [FE/my-app/src/components/admin/orders/orderTableRow.jsx · OrderTableRow:159](../../FE/my-app/src/components/admin/orders/orderTableRow.jsx#L159) · [FE/my-app/src/hooks/admin/useAdminOrders.js · handleQuickAdvance:119](../../FE/my-app/src/hooks/admin/useAdminOrders.js#L119) | Dùng đích API để hiện nút và callback duyệt hiện có. | Hiện nhầm thao tác hoặc gửi sai đích trạng thái. | Mở một đơn COD và một đơn online chưa thanh toán ở cùng trạng thái. |
-| Vừa | [FE/my-app/src/pages/admin/orders/orderManagement.jsx · OrderManagement:73](../../FE/my-app/src/pages/admin/orders/orderManagement.jsx#L73) | Giới hạn chiều rộng vùng quản lý đơn để bảng cuộn bên trong trên màn hẹp. | Toàn trang tràn ngang và nút khó tiếp cận. | Kiểm tra trên khung 390 px và dùng bàn phím đưa focus đến nút. |
+| Cao | [FE/my-app/src/components/admin/orders/orderTableRow.jsx · OrderTableRow:159](../../FE/my-app/src/components/admin/orders/orderTableRow.jsx#L159) · [FE/my-app/src/hooks/admin/useAdminOrders.js · handleQuickAdvance:121](../../FE/my-app/src/hooks/admin/useAdminOrders.js#L121) | Dùng đích API để hiện nút và callback duyệt hiện có. | Hiện nhầm thao tác hoặc gửi sai đích trạng thái. | Mở một đơn COD và một đơn online chưa thanh toán ở cùng trạng thái. |
+| Vừa | [FE/my-app/src/pages/admin/orders/orderManagement.jsx · OrderManagement:74](../../FE/my-app/src/pages/admin/orders/orderManagement.jsx#L74) | Giới hạn chiều rộng vùng quản lý đơn để bảng cuộn bên trong trên màn hẹp. | Toàn trang tràn ngang và nút khó tiếp cận. | Kiểm tra trên khung 390 px và dùng bàn phím đưa focus đến nút. |
 
 - Câu hỏi tự review — Đơn bị từ chối thanh toán vẫn có thể xuất hiện trong bộ lọc Đang chuẩn bị. Điều gì quyết định nút chuyển có hiện hay không?
 

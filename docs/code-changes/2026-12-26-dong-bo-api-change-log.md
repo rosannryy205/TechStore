@@ -2,7 +2,7 @@
 
 Ngày tạo 26/12/2026 · Mốc 1–5 · [Plan](../task-plans/2026-12-26-dong-bo-api-plan.md) · Baseline `2b4e202a829f98d9acaba75f56651159be70eae9` · Worktree `refactor/restfull-api`
 
-Đã triển khai mốc 1–5, chờ người dùng nghiệm thu. Admin vào **Tương tác & Hỗ trợ → Đánh giá sản phẩm** để chọn sản phẩm và trả lời đánh giá. Banner được bỏ qua theo yêu cầu.
+Đã triển khai mốc 1–5, chờ người dùng nghiệm thu. Admin vào **Tương tác & Hỗ trợ → Đánh giá sản phẩm** để chọn sản phẩm và trả lời đánh giá. Banner được bỏ qua theo yêu cầu. Các ghi chú chờ duyệt trong từng mốc phản ánh thời điểm bàn giao mốc đó.
 
 ## Mốc 1 · Bộ test OTP
 
@@ -76,7 +76,7 @@ Checkout chỉ hiển thị COD. `POST /api/orders` trả 400 cho `bank`. Ngư�
 
 | Ưu tiên | File · hàm · dòng | Logic và lý do | Rủi ro nếu sai | Cách kiểm chứng |
 | --- | --- | --- | --- | --- |
-| Cao | [orderValidators.js · createOrderRules · 43](../../BE/src/validators/orderValidators.js#L43) | Danh sách khớp enum, trường vẫn tùy chọn. | Lỗi ghi đơn hoặc loại nhầm phương thức đang dùng. | Gửi `bank`, bỏ trường và gửi từng giá trị hợp lệ. |
+| Cao | [orderValidators.js · kiểm tra payment_method · 43](../../BE/src/validators/orderValidators.js#L43) | Danh sách khớp enum, trường vẫn tùy chọn. | Lỗi ghi đơn hoặc loại nhầm phương thức đang dùng. | Gửi `bank`, bỏ trường và gửi từng giá trị hợp lệ. |
 | Cao | [PaymentMethodSelector.jsx · PaymentMethodSelector · 3](../../FE/my-app/src/components/client/checkout/PaymentMethodSelector.jsx#L3) | Bỏ Bank Transfer, giữ radio và focus COD. | UI còn dẫn tới phương thức không hỗ trợ. | Mở checkout từ giỏ và Tab tới COD. |
 | Cao | [codebaseOptimization.test.js · ca checkout · 451](../../BE/tests/codebaseOptimization.test.js#L451) | Kiểm HTTP và dữ liệu trước/sau khi từ chối. | Test có thể bỏ sót thay đổi dữ liệu. | Chạy suite trên MySQL cô lập. |
 
@@ -125,7 +125,7 @@ Người dùng duyệt nhập mã và nhãn riêng. Mốc này sửa tích hợp
 | Cao | [useAdminAttributes.js · handleSubmit · 51](../../FE/my-app/src/hooks/admin/useAdminAttributes.js#L51) | Tạo với mã/nhãn riêng, tách dấu phẩy, tải lại danh sách. Mở màn hình tạo sản phẩm để kiểm cả hai gợi ý. |
 | Cao | [useAddProduct.js · handleImageChange · 174](../../FE/my-app/src/hooks/admin/useAddProduct.js#L174) | Kiểm cả đợt chọn trước khi tạo preview. Thử 6 MiB và ảnh thứ 11. |
 | Trung bình | [useAdminProducts.js · fetchProducts · 46](../../FE/my-app/src/hooks/admin/useAdminProducts.js#L46) | Truyền URL gốc cho ProductTableRow. Thử `uploads/...` và HTTPS. |
-| Trung bình | [useAdminOrders.js · handleSearchChange · 154](../../FE/my-app/src/hooks/admin/useAdminOrders.js#L154) | Tính cả Unicode theo validator. Thử 100 ký tự có khoảng trắng đầu và 101 ký tự. |
+| Trung bình | [useAdminOrders.js · handleSearchChange · 153](../../FE/my-app/src/hooks/admin/useAdminOrders.js#L153) | Tính cả Unicode theo validator. Thử 100 ký tự có khoảng trắng đầu và 101 ký tự. |
 | Trung bình | [useAdminBrands.js · handleSubmit · 64](../../FE/my-app/src/hooks/admin/useAdminBrands.js#L64) · [useAdminCategories.js · handleSubmit · 78](../../FE/my-app/src/hooks/admin/useAdminCategories.js#L78) | Hiện lỗi validator và giữ thứ tự thương hiệu theo API. Thử slug chỉ có khoảng trắng rồi tạo hợp lệ. |
 
 Câu hỏi tự review. API tạo thuộc tính trả dữ liệu gì và vì sao bảng tải GET lại sau POST?
@@ -225,9 +225,9 @@ Form phản hồi dùng chung giữ bản nháp khi gửi lỗi và không gửi
 | Ưu tiên | File · hàm · dòng | Logic và cách kiểm |
 | --- | --- | --- |
 | Cao | [useProductReviews.js · handleReply · 80](../../FE/my-app/src/hooks/client/useProductReviews.js#L80) | Kiểm server có xác nhận lưu và chỉ hiện dữ liệu của sản phẩm đang chọn. Thử 503 hoặc 201 thiếu ID, rồi kiểm bản nháp. |
-| Cao | [commentItem.jsx · handleReplySubmit · 70](../../FE/my-app/src/components/comments/commentItem.jsx#L70) | Khóa gửi trong lúc chờ và chỉ đóng form khi thành công. Gửi hai lần ngay lập tức, kiểm chỉ có một request. |
+| Cao | [commentItem.jsx · handleReplySubmit · 73](../../FE/my-app/src/components/comments/commentItem.jsx#L73) | Khóa gửi trong lúc chờ và chỉ đóng form khi thành công. Gửi hai lần ngay lập tức, kiểm chỉ có một request. |
 | Trung bình | [commentSection.jsx · tải lại · 140](../../FE/my-app/src/components/comments/commentSection.jsx#L140) | Cho tải lại danh sách giữ bản nháp. Thử reload lỗi từ thông báo. |
-| Trung bình | [AGENTS.md · Mục 3.9 · 178](../../AGENTS.md#L178) | Đối chiếu route/caller trước khi thêm API, kiểm status và tương thích theo checklist. |
+| Trung bình | [AGENTS.md · Mục 3.9 · 182](../../AGENTS.md#L182) | Đối chiếu route/caller trước khi thêm API, kiểm status và tương thích theo checklist. |
 
 Câu hỏi tự review. Khi POST của dòng A thành công và GET tải lại đang chờ, vì sao bản nháp của dòng B vẫn còn?
 
@@ -263,7 +263,7 @@ Admin có thể chọn sản phẩm và trả lời tại `/admin/comments`. Mà
 ### 3. Luồng xử lý
 
 - Menu → guard của `App.jsx` → `ReviewManagement` → hook đọc catalog. Chọn sản phẩm 11 → lưu `?productId=11` → `CommentSection` tải đánh giá của sản phẩm 11. Khi đổi lựa chọn, instance cũ được tháo và GET cũ bị hủy.
-- Trả lời → form khóa gửi lặp → `useProductReviews` gọi `POST /api/reviews/:id/replies`. Khi API xác nhận lưu kèm ID, form đóng và danh sách tải lại. 400 hoặc 503 hiện lỗi và giữ nội dung.
+- Trả lời → form khóa gửi lặp → `useProductReviews` gọi `POST /api/reviews/:id/replies`. Khi API trả `success: true` kèm ID, form đóng và danh sách tải lại. 400 hoặc 503 hiện lỗi và giữ nội dung.
 
 ### 4. Mở code theo thứ tự này
 
@@ -272,7 +272,7 @@ Admin có thể chọn sản phẩm và trả lời tại `/admin/comments`. Mà
 | Cao | [App.jsx · route comments · 127](../../FE/my-app/src/App.jsx#L127) | Route dùng guard Admin. Menu dùng cùng phép kiểm từ `adminTaskAccess.js`. Thử mở URL bằng Staff legacy. |
 | Cao | [useAdminReviewProducts.js · useAdminReviewProducts · 5](../../FE/my-app/src/hooks/admin/useAdminReviewProducts.js#L5) | Hook giữ bộ lọc và lưu lựa chọn vào URL. Trang chỉ render đánh giá khi tìm được ID trong catalog. |
 | Cao | [reviewManagement.jsx · ReviewManagement · 76](../../FE/my-app/src/pages/admin/reviews/reviewManagement.jsx#L76) | Key theo tài khoản và sản phẩm cô lập state và request của từng danh sách. |
-| Cao | [commentItem.jsx · handleReplySubmit · 73](../../FE/my-app/src/components/comments/commentItem.jsx#L73) · [useProductReviews.js · handleReply · 80](../../FE/my-app/src/hooks/client/useProductReviews.js#L80) | Chỉ xóa bản nháp khi server xác nhận lưu kèm ID. Thử gửi lặp và mô phỏng lỗi. |
+| Cao | [commentItem.jsx · handleReplySubmit · 73](../../FE/my-app/src/components/comments/commentItem.jsx#L73) · [useProductReviews.js · handleReply · 80](../../FE/my-app/src/hooks/client/useProductReviews.js#L80) | Chỉ xóa bản nháp khi API trả `success: true` kèm ID. Thử gửi lặp và mô phỏng lỗi. |
 | Trung bình | [commentSection.jsx · trạng thái tải · 58](../../FE/my-app/src/components/comments/commentSection.jsx#L58) | Thêm thông báo tải/lỗi cho công nghệ hỗ trợ. Thẻ đánh giá ngắt chữ dài để tránh tràn ngang. |
 
 **Verify.** Chọn sản phẩm A rồi đổi ngay sang B trong lúc GET A đang chờ. Nếu GET A về sau GET B, dữ liệu nào còn trên màn hình? Sau khi gửi phản hồi nhận 400, mở form và kiểm nội dung trước khi thử lại. Chờ người dùng tự kiểm.

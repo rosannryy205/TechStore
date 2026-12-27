@@ -7,7 +7,7 @@ Trạng thái **Đã triển khai** · Chờ review độc lập và người d�
 ## 1. Điều cần biết trước khi duyệt
 
 - Startup và seeder chính dùng `sequelize.sync()`. Database mới vẫn tạo được bảng, còn cập nhật cấu trúc bảng hiện hữu dùng migration.
-- `pj26` còn thiếu phần schema Shipper và chưa được migrate. Index trùng hiện có và script seed thuộc tính thủ công cần quyết định riêng nếu tiếp tục xử lý.
+- Tại mốc bỏ `alter`, lượt này chưa migrate `pj26` và chưa xử lý index trùng. Guide của mốc sửa duyệt đơn sau đó đã ghi nhận chạy migration Shipper trên `pj26`. [Kết quả migration ở mốc sau](2026-12-06-sua-duyet-don-den-shipping-change-log.md)
 
 ## 2. Nghiệp vụ trước và sau
 
@@ -25,8 +25,8 @@ Trạng thái **Đã triển khai** · Chờ review độc lập và người d�
 
 | Ưu tiên | File, hàm và dòng | Logic và lý do | Rủi ro nếu sai | Cách tự kiểm chứng |
 | --- | --- | --- | --- | --- |
-| Cao | [BE/src/config/db.js · connectDB:21](../../BE/src/config/db.js#L21) | Tạo bảng thiếu qua `sync()`, chuyển việc sửa cấu trúc bảng hiện hữu sang migration | Database cũ chưa chạy migration có thể lỗi khi sử dụng | Chạy server hai lần trên schema thử, so sánh `information_schema.STATISTICS` |
-| Cao | [BE/src/seeders/index.js · runSeeder:78](../../BE/src/seeders/index.js#L78) | Seeder dùng cùng cách sync để các lần tạo dữ liệu mẫu giữ nguyên index | Index tiếp tục tích lũy qua các lần seed | Chạy seeder thường hai lần với tài nguyên ảnh giả lập, so lại index |
+| Cao | [BE/src/config/db.js · connectDB:16](../../BE/src/config/db.js#L16) | Tạo bảng thiếu qua `sync()`, chuyển việc sửa cấu trúc bảng hiện hữu sang migration | Database cũ chưa chạy migration có thể lỗi khi sử dụng | Chạy server hai lần trên schema thử, so sánh `information_schema.STATISTICS` |
+| Cao | [BE/src/seeders/index.js · runSeeder:68](../../BE/src/seeders/index.js#L68) | Seeder dùng cùng cách sync để các lần tạo dữ liệu mẫu giữ nguyên index | Index tiếp tục tích lũy qua các lần seed | Chạy seeder thường hai lần với tài nguyên ảnh giả lập, so lại index |
 
 - Câu hỏi tự review — Nếu model có cột mới mà database đã có bảng thì bước nào cập nhật cột? Tại sao cần kiểm schema trước khi chạy backend trên `pj26`?
 
@@ -45,4 +45,4 @@ Trạng thái **Đã triển khai** · Chờ review độc lập và người d�
 
 - `node --check` trên hai file JS, `git diff --check` và `git diff --cached --check` đạt.
 - Database thử của bài startup và seeder đã dọn. Chưa chạy seed với bước tạo ảnh thật, chưa chạy `--fresh` và chưa dùng `pj26` để chạy ứng dụng sau thay đổi.
-- Điểm dừng — Chờ review độc lập trước nghiệm thu. Áp dụng migration và dọn index trên `pj26` cần quyết định riêng.
+- Tại mốc này, điểm dừng là review độc lập. Bằng chứng chạy migration Shipper nằm trong Guide mốc sau. Tài liệu này chưa có bằng chứng dọn index trùng trên `pj26`.

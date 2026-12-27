@@ -20,6 +20,8 @@ Trạng thái: Đã triển khai M1, chờ người dùng nghiệm thu. Review �
 
 ## 3. Luồng xử lý
 
+- Sau PR #31, form khách dùng [clientAuthService](../../FE/my-app/src/services/api/client/authService.js#L3). Lỗi 401 khi gửi form không phát sự kiện mất phiên. Login khách và nội bộ đọc lại `/me` khi nhận 2xx sai định dạng để đồng bộ cookie có thể đã đổi, rồi vẫn báo lỗi form. [Đồng bộ API · M4](2026-12-26-dong-bo-api-change-log.md#mốc-4--http-client-và-phiên)
+
 - Form nội bộ → `useInternalLogin` → `adminAuthService.login` → `POST /api/admin/auth/login` → kiểm mật khẩu, trạng thái, vai trò → đặt cookie → `/api/auth/me` → điều hướng. Cổng Customer dùng bộ vai trò Customer tại server.
 - Ví dụ thành công. Shipper hoạt động đăng nhập nội bộ, nhận một cookie HTTP-only và vào `/shipper`. Admin đăng nhập rồi mở trang chủ thì thấy nút đăng nhập của khách. Nếu đăng nhập Customer tại đó, phiên Customer thay phiên nội bộ trong trình duyệt.
 - Ví dụ lỗi. Customer nhập đúng mật khẩu ở cổng nội bộ nhận 403, không có `Set-Cookie`. Phiên Admin dùng API `/api/orders` nhận 403, còn API vận hành đơn hàng quản trị vẫn theo guard hiện có.
@@ -29,7 +31,7 @@ Trạng thái: Đã triển khai M1, chờ người dùng nghiệm thu. Review �
 | Ưu tiên | File:hàm:dòng | Logic và lý do | Rủi ro nếu sai | Cách tự kiểm chứng |
 | --- | --- | --- | --- | --- |
 | Cao | `BE/src/controllers/client/authController.js:createLoginController:13` · `BE/src/services/client/authService.js:loginService:21` | Danh sách vai trò được đặt theo cổng ở máy chủ. Kiểm trước khi ký JWT. | Cổng sai cấp phiên. | Gửi cùng tài khoản qua cả hai cổng, kiểm HTTP và cookie. |
-| Cao | `BE/src/middleware/requireShoppingAccount.js:requireShoppingAccount:1` · `FE/my-app/src/contexts/authContext.jsx:useCustomerAuth:108` | Server kiểm từng thao tác, giao diện chỉ dùng thông tin người mua khi vai trò là Customer. | Phiên nội bộ mở nhầm tài nguyên hoặc giao diện của Customer. | Dùng phiên Admin mở trang chủ rồi gọi API giỏ hàng. |
+| Cao | `BE/src/middleware/requireShoppingAccount.js:requireShoppingAccount:1` · `FE/my-app/src/contexts/authContext.jsx:useCustomerAuth:131` | Server kiểm từng thao tác, giao diện chỉ dùng thông tin người mua khi vai trò là Customer. | Phiên nội bộ mở nhầm tài nguyên hoặc giao diện của Customer. | Dùng phiên Admin mở trang chủ rồi gọi API giỏ hàng. |
 | Cao | `FE/my-app/src/pages/admin/internalLogin.jsx:InternalLogin:7` · `FE/my-app/src/hooks/admin/useInternalLogin.js:useInternalLogin:5` | Điều hướng dựa vào phiên đã tải. Lỗi form đứng riêng khỏi sự kiện hết phiên. | Điều hướng nhầm vai trò, mất phiên khi đăng nhập sai. | Thử Customer tại cổng nội bộ rồi làm mới trang. |
 | Vừa | `FE/my-app/src/pages/admin/internalRegisterPreview.jsx:InternalRegisterPreview:12` | Kiểm form ở dev trước luồng gửi mã và ghi DB. | Nhầm bản xem trước với đăng ký thật. | Mở `/admin/register` ở dev, kiểm nhãn và trạng thái nút. |
 

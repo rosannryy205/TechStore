@@ -6,6 +6,9 @@ M2 đã triển khai, kiểm chứng và được người dùng nghiệm thu. [
 
 ## 1. Điều cần biết trước khi duyệt
 
+- Sau PR #31, [suite OTP giả lập request Resend](../../BE/tests/internalAccountApproval.test.js#L66), gồm nhánh nhà cung cấp trả 503. Kết quả SMTP Gmail bên dưới thuộc lần nghiệm thu cũ. [Đồng bộ API · M1](2026-12-26-dong-bo-api-change-log.md#mốc-1--bộ-test-otp)
+- [canAccessAdminPath](../../FE/my-app/src/utils/adminTaskAccess.js#L16) dành màn hình `/admin/comments` cho Admin. Staff legacy cũng bị chặn ở đường dẫn này. [Đồng bộ API · M5](2026-12-26-dong-bo-api-change-log.md#mốc-5--màn-hình-đánh-giá-trong-khu-quản-trị)
+
 - Nhân viên đăng ký nội bộ qua OTP và chờ Admin phê duyệt. Admin mở chi tiết để đối chiếu, sau đó cấp Staff có quyền duyệt đơn hoặc Shipper. Hồ sơ chờ chưa thể đăng nhập.
 - Máy chủ kiểm quyền của Staff được cấp từ M2 khi đọc và duyệt đơn. Việc thu hồi quyền có hiệu lực ở yêu cầu tiếp theo. Staff hiện hữu vẫn dùng quyền đã có theo chính sách trước M2.
 - Migration M2 đã chạy trên `localhost:3306/pj26` theo phê duyệt ngày 2026-12-21. Với CSDL khác, chạy `npm --prefix BE run migrate:internal-accounts` trước khi khởi động bản M2, sau migration Shipper nếu cần. Đã kiểm migration chạy lại trên MySQL 8.0.46 cô lập. Khi cần phục hồi sau khi đã cấp tài khoản, bản API phục hồi phải giữ giới hạn quyền Staff mới và phân biệt mục đích OTP. Đã kiểm gửi OTP qua cấu hình SMTP Gmail của workspace.
@@ -51,10 +54,10 @@ Câu hỏi tự review
 
 | AC | Kết quả | Bằng chứng |
 | --- | --- | --- |
-| AC-01 | Đạt trong môi trường thử | Kiểm OTP sai, hết hạn, đã dùng, sai mục đích, đăng ký cạnh tranh, thiếu/sai dữ liệu, giới hạn gửi và thử mã, lỗi SMTP giả lập, rollback khi ghi hồ sơ lỗi. Chrome kiểm gửi mã và chuyển sang chờ sau khi đăng ký. [Test OTP](../../BE/tests/internalAccountApproval.test.js#L237) · [Test FE](../../FE/my-app/tests/internalAccess.test.mjs#L33) |
-| AC-02 | Đạt trong môi trường thử | HTTP kiểm Admin đang hoạt động, từ chối các vai trò khác, danh sách và chi tiết đúng trường, 403 đăng nhập chờ, duyệt đồng thời nhận 200 và 409. Chrome kiểm mở chi tiết, chuyển focus và xác nhận Staff/Shipper. [Test HTTP](../../BE/tests/internalAccountApproval.test.js#L118) |
-| AC-03 | Đạt trong môi trường thử | HTTP kiểm quyền duyệt đơn, phản hồi `can_cancel`, 403 ngoài quyền, thu hồi cùng phiên, quyền Staff cũ và Shipper chỉ hoàn tất đơn đã nhận. Chrome xác nhận trang đích Staff/Shipper, cấm danh mục, và thu hồi quyền duyệt ngay trong phiên đang mở. [Test Staff](../../BE/tests/internalAccountApproval.test.js#L161) · [Test Shipper](../../BE/tests/internalAccountApproval.test.js#L319) |
-| AC-07 | Đạt trên Chrome | Form đăng ký và trang phê duyệt ở 390 × 844, 820 × 1180, 1440 × 900. Kiểm Tab, Enter, focus, vùng chạm từ 44 px và độ rộng tài liệu. Test FE kiểm gửi lặp, phản hồi đến muộn và xung đột duyệt. [Test FE](../../FE/my-app/tests/internalAccess.test.mjs#L105) |
+| AC-01 | Đạt trong môi trường thử | Kiểm OTP sai, hết hạn, đã dùng, sai mục đích, đăng ký cạnh tranh, thiếu/sai dữ liệu, giới hạn gửi và thử mã, lỗi nhà cung cấp email giả lập, rollback khi ghi hồ sơ lỗi. Chrome kiểm gửi mã và chuyển sang chờ sau khi đăng ký. [Test OTP](../../BE/tests/internalAccountApproval.test.js#L313) · [Test FE](../../FE/my-app/tests/internalAccess.test.mjs#L40) |
+| AC-02 | Đạt trong môi trường thử | HTTP kiểm Admin đang hoạt động, từ chối các vai trò khác, danh sách và chi tiết đúng trường, 403 đăng nhập chờ, duyệt đồng thời nhận 200 và 409. Chrome kiểm mở chi tiết, chuyển focus và xác nhận Staff/Shipper. [Test đọc hồ sơ](../../BE/tests/internalAccountApproval.test.js#L125) · [Test duyệt đồng thời](../../BE/tests/internalAccountApproval.test.js#L168) |
+| AC-03 | Đạt trong môi trường thử | HTTP kiểm quyền duyệt đơn, phản hồi `can_cancel`, 403 ngoài quyền, thu hồi cùng phiên, quyền Staff cũ và Shipper chỉ hoàn tất đơn đã nhận. Chrome xác nhận trang đích Staff/Shipper, cấm danh mục, và thu hồi quyền duyệt ngay trong phiên đang mở. [Test Staff](../../BE/tests/internalAccountApproval.test.js#L168) · [Test Shipper](../../BE/tests/internalAccountApproval.test.js#L409) |
+| AC-07 | Đạt trên Chrome | Form đăng ký và trang phê duyệt ở 390 × 844, 820 × 1180, 1440 × 900. Kiểm Tab, Enter, focus, vùng chạm từ 44 px và độ rộng tài liệu. Test FE kiểm gửi lặp, phản hồi đến muộn và xung đột duyệt. [Test FE](../../FE/my-app/tests/internalAccess.test.mjs#L112) |
 
 - `npm test` đạt 234/234 ở BE trên MySQL cô lập và 59/59 ở FE. `node --check` đạt cho 24 tệp JavaScript BE thay đổi. `git diff --check`, `git diff --cached --check`, FE lint và build đều đạt. Build báo chunk chính trên 500 kB.
 - Kiểm thủ công. Từ cổng nội bộ, đăng ký với email thử. Đăng nhập khi còn chờ để kiểm thông báo, sau đó dùng phiên Admin mở Phân quyền và chọn hồ sơ. Xác nhận vai trò, đăng nhập lại bằng tài khoản vừa duyệt và kiểm khu vực đúng vai trò.

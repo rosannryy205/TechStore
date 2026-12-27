@@ -20,9 +20,11 @@ Trạng thái đã triển khai, chờ nghiệm thu.
 
 | Ưu tiên | File:hàm:dòng | Lý do và cách kiểm |
 | --- | --- | --- |
-| Cao | `BE/src/services/client/cartService.js:findCartForUpdate:17` và `getOrCreateCartForUpdate:25` | Khóa dòng trước khi đọc mục giỏ. Lần tạo đầu dùng khóa duy nhất của user. Chạy test PUT/DELETE/POST và năm POST đồng thời. |
-| Cao | `BE/src/services/client/reviewService.js:createReview:124` | Kiểm cả hai ID trong giao dịch. Gửi biến thể của sản phẩm khác để xác nhận 400 và không tạo review. |
-| Vừa | `BE/src/controllers/client/reviewController.js:createReviewController:42` | Dọn file vừa được Multer lưu khi sai cặp ID. Gửi multipart và kiểm thư mục upload thử nghiệm rỗng. |
+| Cao | `BE/src/services/client/cartService.js:findCartForUpdate:18` và `getOrCreateCartForUpdate:26` | Khóa dòng trước khi đọc mục giỏ. Lần tạo đầu dùng khóa duy nhất của user. Chạy test PUT/DELETE/POST và năm POST đồng thời. |
+| Cao | `BE/src/services/client/reviewService.js:createReview:159` | Kiểm cả hai ID trong giao dịch. Gửi biến thể của sản phẩm khác để xác nhận 400 và không tạo review. |
+| Vừa | `BE/src/controllers/client/reviewController.js:createReviewController:35` | Dọn file vừa được Multer lưu khi sai cặp ID. Gửi multipart và kiểm thư mục upload thử nghiệm rỗng. |
+
+- Sau PR #31, validator trả 400 cho `bank` trước khi luồng checkout vào service lấy khóa giỏ. Ca hồi quy kiểm giỏ, số đơn và tồn kho sau khi từ chối. [orderValidators.js](../../BE/src/validators/orderValidators.js#L43) · [codebaseOptimization.test.js](../../BE/tests/codebaseOptimization.test.js#L451) · [Guide đồng bộ API · M2](2026-12-26-dong-bo-api-change-log.md#mốc-2--checkout-cod)
 
 - Câu hỏi tự review. Khi tab sửa giỏ lấy khóa trước, checkout sẽ mua số lượng nào? Điều gì xảy ra với file ảnh nếu biến thể bị từ chối?
 

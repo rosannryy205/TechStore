@@ -26,7 +26,7 @@ Trạng thái: Đã triển khai, chờ người dùng nghiệm thu.
 | Ưu tiên | File:hàm:dòng | Logic và lý do | Rủi ro nếu sai | Cách tự kiểm chứng |
 | --- | --- | --- | --- | --- |
 | Cao | `FE/my-app/src/components/common/techStoreBrand.jsx:TechStoreBrand:3` · `TechStoreAdminBrand:27` | Hai nhận diện dùng cùng tên, kiểu chữ và bảng màu. Icon trang trí nằm ngoài tên đọc của liên kết. | Nhầm khu vực hoặc chữ kém rõ trên nền sáng/tối. | So sánh topbar cửa hàng, topbar quản trị và `/admin/login`. |
-| Vừa | `FE/my-app/src/components/headerAdmin.jsx:HeaderAdmin:425` | Dùng lại nhãn và biểu tượng trong topbar, drawer và sidebar thu gọn. | Mất nhận diện hoặc logo lấn nút điều hướng trên mobile. | Mở drawer ở 390 px và thu gọn sidebar ở desktop. |
+| Vừa | [headerAdmin.jsx · HeaderAdmin](../../FE/my-app/src/components/headerAdmin.jsx#L426) | Dùng lại nhãn và biểu tượng trong topbar, drawer và sidebar thu gọn. | Mất nhận diện hoặc logo lấn nút điều hướng trên mobile. | Mở drawer ở 390 px và thu gọn sidebar ở desktop. |
 
 ## 5. Phạm vi thay đổi
 

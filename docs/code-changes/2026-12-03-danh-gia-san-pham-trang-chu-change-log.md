@@ -2,11 +2,13 @@
 
 Tạo ngày 2026-12-03 · Mốc 1 và 2 · Baseline `a1960e2fe680ac94deeaa2f428545bf770a4bab9` · Worktree `chuc-nang-reviews`. [Plan đã duyệt](../task-plans/2026-12-03-danh-gia-san-pham-trang-chu-plan.md) · [Review độc lập](../code-reviews/2026-12-03-danh-gia-san-pham-trang-chu-code-review.md).
 
-Đã triển khai cả hai mốc. Chờ người dùng nghiệm thu.
+Hai mốc đã triển khai trên giao diện trang chủ cũ. Bảng nghiệm thu bên dưới ghi kết quả của giao diện đó.
 
 ## 1. Điều cần biết trước khi duyệt
 
-- Khách xem được tối đa 6 đánh giá đã duyệt của Product đủ điều kiện xuất hiện trong danh mục, kèm liên kết tới chi tiết. Khối xử lý riêng các trạng thái tải, lỗi và rỗng.
+- Giao diện trang chủ hiện hành đã bỏ khối đánh giá trong đợt thiết kế lại. `GET /api/reviews/home` vẫn được mount, còn `useHomeReviews` và `HomeReviewSection` là mã của giao diện trước đây. [home.jsx](../../FE/my-app/src/pages/client/home.jsx#L9) · [reviewRoutes.js](../../BE/src/routes/client/reviewRoutes.js#L25) · [Guide thiết kế lại trang chủ](2026-12-18-thiet-ke-lai-trang-chu-change-log.md)
+
+- API trang chủ trả tối đa 6 đánh giá đã duyệt của sản phẩm đủ điều kiện xuất hiện trong danh mục. Khối giao diện cũ dùng kết quả đó cho các trạng thái tải, lỗi và rỗng, kèm liên kết tới chi tiết.
 - Đã xử lý hai finding Low về focus khi thử lại và kiểm thử thứ tự giữa nhiều Product. API chi tiết vẫn có thể trả đánh giá chờ duyệt hoặc bị từ chối theo hành vi trước task. Các kiểm tra dùng môi trường cục bộ và schema MySQL riêng.
 
 ## 2. Nghiệp vụ trước và sau
@@ -20,16 +22,18 @@ Tạo ngày 2026-12-03 · Mốc 1 và 2 · Baseline `a1960e2fe680ac94deeaa2f4285
 ## 3. Luồng xử lý
 
 - `GET /api/reviews/home` → controller → service lọc trạng thái và điều kiện danh mục → sắp xếp, giới hạn → chỉ trả trường cần cho thẻ.
-- `Home` gọi `useHomeReviews` cùng lúc với tải Product. Khi API trả dữ liệu, khối hiển thị thẻ và liên kết về `/product_detail?id=<id>`.
+- Ở giao diện trước khi thiết kế lại, `Home` gọi `useHomeReviews` cùng lúc với tải sản phẩm. Khi API trả dữ liệu, khối hiển thị thẻ và liên kết về `/product_detail?id=<id>`.
 - Review 2 sao đã duyệt và viết gần đây vẫn xuất hiện khi chưa có xác minh mua hàng. Review chờ duyệt bị loại, kể cả khi mới hơn. `200` với `data: []` hiển thị “Chưa có đánh giá”.
 - Nếu lỗi truy vấn, controller chuyển lỗi đến `errorHandler`. Trang chủ hiển thị lỗi tại khối đánh giá. “Thử lại” chuyển focus về tiêu đề rồi yêu cầu lại dữ liệu đánh giá.
+
+- Sau PR #31, Admin có thể trả lời đánh giá theo sản phẩm tại `/admin/comments`. Luồng này đọc danh sách theo ID sản phẩm và gửi phản hồi qua API riêng. [Guide đồng bộ API · M5](2026-12-26-dong-bo-api-change-log.md#mốc-5--màn-hình-đánh-giá-trong-khu-quản-trị)
 
 ## 4. Mở code theo thứ tự này
 
 | Ưu tiên | File:hàm:dòng | Logic và lý do | Rủi ro nếu sai | Cách tự kiểm chứng |
 | --- | --- | --- | --- | --- |
 | Cao | `BE/src/services/client/reviewService.js:getHomeReviews:30` | Lọc ở database, dùng `EXISTS` cho Variant để một đánh giá chỉ chiếm một vị trí | Lộ đánh giá chưa duyệt hoặc thiếu kết quả khi có nhiều Variant | Chạy `node --test tests/homeReviews.test.js` từ `BE` |
-| Vừa | `BE/src/controllers/client/reviewController.js:getHomeReviewsController:3` | Trả dữ liệu đã chọn và chuyển lỗi cho middleware chung | Trả response sai contract | Gọi API bằng HTTP từ môi trường kiểm thử |
+| Vừa | `BE/src/controllers/client/reviewController.js:getHomeReviewsController:4` | Trả dữ liệu đã chọn và chuyển lỗi cho middleware chung | Trả response sai contract | Gọi API bằng HTTP từ môi trường kiểm thử |
 | Vừa | `FE/my-app/src/hooks/client/useHomeReviews.js:useHomeReviews:4` | Request và lượt thử lại riêng, hủy request khi rời trang | Request cũ về muộn cập nhật UI hoặc tải lại các khối khác | Giả lập API chậm, rời trang rồi quay lại |
 | Vừa | `FE/my-app/src/components/client/home/homeReviewSection.jsx:HomeReviewSection:7` | Dùng sao chỉ đọc, tên Product làm liên kết và trả focus về tiêu đề lúc thử lại | Link sai Product hoặc mất focus bàn phím khi nút biến mất | Dùng phím Enter ở liên kết và nút thử lại |
 

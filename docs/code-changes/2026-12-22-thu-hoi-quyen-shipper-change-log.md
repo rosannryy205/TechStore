@@ -26,14 +26,16 @@ Trạng thái **Đã triển khai, chờ nghiệm thu**.
 - Hồ sơ nguồn nội bộ không có đơn mở → `pending_internal`, status `2` → cổng nội bộ báo chờ duyệt với thông tin đăng nhập đúng.
 - Shipper có một đơn Chờ nhận hàng → 409 `SHIPPER_ACTIVE_ORDERS`, `active_order_count: 1` → trạng thái tài khoản và đơn được giữ lại.
 
+- Khi cookie cũ gọi API cần phiên và nhận 401, `httpRequest` phát sự kiện để `AuthProvider` xóa phiên. Cổng đăng nhập nội bộ xử lý 401 của chính form như lỗi đăng nhập. [httpClient.js](../../FE/my-app/src/services/api/httpClient.js#L16) · [useInternalLogin.js](../../FE/my-app/src/hooks/admin/useInternalLogin.js#L11) · [Guide đồng bộ API · M4](2026-12-26-dong-bo-api-change-log.md#mốc-4--http-client-và-phiên)
+
 ## 4. Mở code theo thứ tự này
 
 | Ưu tiên | File, hàm và dòng | Logic và lý do | Rủi ro nếu sai | Cách tự kiểm chứng |
 | --- | --- | --- | --- | --- |
-| Cao | [deliveryAccessService.js · revokeShipperAccess · 56](../../BE/src/services/admin/deliveryAccessService.js#L56) | Dùng cùng dòng khóa với nhận/chốt đơn. Đổi tài khoản, tăng phiên và ghi lịch sử trong một giao dịch. | Đơn còn mở bị bỏ lại hoặc tài khoản đổi khi audit thất bại. | Chạy hai thao tác đồng thời và test giả lập lỗi audit. |
+| Cao | [deliveryAccessService.js · revokeShipperAccess · 62](../../BE/src/services/admin/deliveryAccessService.js#L62) | Dùng cùng dòng khóa với nhận/chốt đơn. Đổi tài khoản, tăng phiên và ghi lịch sử trong một giao dịch. | Đơn còn mở bị bỏ lại hoặc tài khoản đổi khi audit thất bại. | Chạy hai thao tác đồng thời và test giả lập lỗi audit. |
 | Cao | [requireAuth.js · requireAuth · 7](../../BE/src/middleware/requireAuth.js#L7) | Đối chiếu phiên token và dữ liệu hiện tại. Cookie cũ của tài khoản chưa thu hồi được quy về phiên 0. | Cookie trước thu hồi hoạt động lại hoặc tài khoản khác bị đăng xuất. | Chạy ca cookie trước thu hồi, sau thu hồi, sau cấp lại và cookie của Customer khác. |
 | Cao | [addShipperRevocation.js · migrate · 5](../../BE/src/migrations/addShipperRevocation.js#L5) | Thêm phiên mặc định 0 và bảng audit. Chạy lại được trên schema tương thích. | Backend mới không đọc được tài khoản trên schema cũ. | Migrate hai lần từ schema trước tính năng và đọc lại tài khoản mẫu. |
-| Vừa | [deliveryAccess.jsx · handleRevoke · 93](../../FE/my-app/src/pages/admin/deliveryAccess.jsx#L93) · [useAdminDeliveryAccess.js · revokeShipper · 79](../../FE/my-app/src/hooks/admin/useAdminDeliveryAccess.js#L79) | Xác nhận đích, khóa yêu cầu lặp, báo số đơn nếu có xung đột và làm mới danh sách chờ sau thành công. | Thông báo sai, gửi lặp hoặc bỏ sót hồ sơ chờ. | Dùng Tab, xác nhận hai lần nhanh và thử tài khoản có đơn mở. |
+| Vừa | [deliveryAccess.jsx · handleRevoke · 93](../../FE/my-app/src/pages/admin/deliveryAccess.jsx#L93) · [useAdminDeliveryAccess.js · revokeShipper · 88](../../FE/my-app/src/hooks/admin/useAdminDeliveryAccess.js#L88) | Xác nhận đích, khóa yêu cầu lặp, báo số đơn nếu có xung đột và làm mới danh sách chờ sau thành công. | Thông báo sai, gửi lặp hoặc bỏ sót hồ sơ chờ. | Dùng Tab, xác nhận hai lần nhanh và thử tài khoản có đơn mở. |
 
 - Câu hỏi tự review. Khi lệnh nhận đơn khóa được Shipper trước, kết quả thu hồi là gì? Sau khi duyệt lại, cookie nào được dùng để đọc danh sách giao hàng?
 

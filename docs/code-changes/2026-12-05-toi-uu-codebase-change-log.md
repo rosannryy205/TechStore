@@ -1,8 +1,9 @@
 # Code Review Guide — Tối ưu codebase TechStore
 
-Ngày tạo 05/12/2026 · Mốc OPT-001 · [Kế hoạch](../../CODEBASE_OPTIMIZATION_PLAN.md#opt-001--khớp-đường-dẫn-import-với-tên-git) · Worktree UI_Shipper, nhánh `UI/Shipper_UI`  
+Ngày tạo 05/12/2026 · Mốc OPT-001 · Kế hoạch gốc `CODEBASE_OPTIMIZATION_PLAN.md` không có trong worktree hiện tại · Worktree UI_Shipper, nhánh `UI/Shipper_UI`
+
 Baseline `a1960e2fe680ac94deeaa2f428545bf770a4bab9` kèm 31 tệp tracked đã sửa và 35 tệp untracked trước audit. Index rỗng.  
-Đã triển khai **12/13 mục và chờ nghiệm thu**. OPT-007 đã xóa file mock theo yêu cầu người dùng. OPT-012 đã tái hiện lỗi `bank` trên MySQL cô lập, phương thức thanh toán chưa chốt.
+Tại mốc 05/12, báo cáo ghi **12/13 mục đã triển khai**. OPT-007 đã xóa file mock. Sau PR #31, OPT-012 đã triển khai checkout chỉ hiện COD và API trả 400 cho `bank`. API vẫn nhận `cod`, `vnpay`, `momo` và dùng COD khi thiếu trường. [Guide đồng bộ API · M2](2026-12-26-dong-bo-api-change-log.md#mốc-2--checkout-cod)
 
 ## 1. Điều cần biết trước khi duyệt
 
@@ -27,9 +28,9 @@ Baseline `a1960e2fe680ac94deeaa2f428545bf770a4bab9` kèm 31 tệp tracked đã s
 
 | Ưu tiên | File:hàm:dòng | Logic và lý do | Rủi ro nếu sai | Cách tự kiểm chứng |
 | --- | --- | --- | --- | --- |
-| Cao | `FE/my-app/src/App.jsx:App:16` | Import trang Dashboard qua tên đúng trên đĩa | Build hoặc nạp route lỗi | Đối chiếu tên trong Git và mở `/admin/dashboard` |
-| Cao | `FE/my-app/src/components/loading.jsx:Loading:3` | Tên stylesheet phải khớp cả chữ thường | Build lỗi khi nạp stylesheet | Kiểm tên `loading.css` trong cùng thư mục |
-| Vừa | `FE/my-app/src/pages/client/checkOut.jsx:CheckOut:4` | Import form và phần tóm tắt đơn theo tên tệp | Checkout lỗi khi nạp | Mở Checkout từ Bag với giỏ hợp lệ |
+| Cao | `FE/my-app/src/App.jsx:import AdminDashboard:17` | Import trang Dashboard qua tên đúng trên đĩa | Build hoặc nạp route lỗi | Đối chiếu tên trong Git và mở `/admin/dashboard` |
+| Cao | `FE/my-app/src/components/loading.jsx:import stylesheet:3` | Tên stylesheet phải khớp cả chữ thường | Build lỗi khi nạp stylesheet | Kiểm tên `loading.css` trong cùng thư mục |
+| Vừa | `FE/my-app/src/pages/client/checkOut.jsx:import CheckoutForm:4` | Import form và phần tóm tắt đơn theo tên tệp | Checkout lỗi khi nạp | Mở Checkout từ Bag với giỏ hợp lệ |
 
 - Câu hỏi tự review. Nếu tên import Dashboard lệch đúng một ký tự hoa/thường, build nào phát hiện được? Checkout điều hướng về đâu khi thiếu state từ Bag?
 
@@ -112,7 +113,7 @@ Baseline nhánh `UI/Shipper_UI`, HEAD `a1960e2fe680ac94deeaa2f428545bf770a4bab9`
 | Cao | `BE/src/models/index.js:1` · khởi tạo registry | Kết nối DB đã nạp Sequelize. Xóa import thừa khỏi registry. | Thay thứ tự đăng ký quan hệ | So metadata và thứ tự association |
 | Vừa | `BE/src/seeders/index.js:runSeeder:201` | Đọc bản ghi variant từ kết quả `findOrCreate` | Mất dữ liệu variant ở bước sau | Kiểm SKU mới và SKU có sẵn trên dữ liệu thử |
 | Vừa | `BE/src/seeders/verifySeeder.js:verify:19` | Lệnh xác minh tiếp tục nạp registry và dùng `path` để kiểm ảnh | Mất kiểm tra logo/ảnh | Đọc nhánh kiểm file và chạy với fixture được cấp phép |
-| Vừa | `BE/src/services/client/orderService.js:createOrder:36` | Service đã dùng model để đọc giỏ. Module cart service chỉ định nghĩa và export hàm. | Mất tác dụng khi nạp module | So export và chạy suite đơn hàng |
+| Vừa | `BE/src/services/client/orderService.js:createOrder:43` | Service đã dùng model để đọc giỏ. Module cart service chỉ định nghĩa và export hàm. | Mất tác dụng khi nạp module | So export và chạy suite đơn hàng |
 
 - Câu hỏi tự review. Khi SKU tồn tại, seeder dùng phần tử nào mà `findOrCreate` trả về?
 
@@ -184,7 +185,7 @@ Worktree `UI_Shipper` · Nhánh `UI/Shipper_UI` · HEAD `a1960e2fe680ac94deeaa2f
 ### 1. Điều cần biết trước khi duyệt
 
 - Checkout dùng khóa giỏ và cập nhật kho có điều kiện để hai yêu cầu cùng giỏ chỉ tạo một đơn. Hai giỏ tranh chiếc cuối sẽ có một đơn thành công và một lỗi 400. Lượt thích đồng thời trả đúng hai giá trị liên tiếp.
-- OPT-007 đã xác minh ứng dụng trong repo dùng API thật và bundle không chứa mock. Chưa có xác nhận consumer bên ngoài nên giữ service mẫu. OPT-012 chờ người dùng chốt phương thức. MySQL kiểm thử nhận `cod/vnpay/momo` với HTTP 201, còn `bank` trả 500 do giá trị không có trong enum. Sau lỗi, giỏ vẫn giữ nguyên.
+- Ở lần rà soát đầu của OPT-007, ứng dụng đã dùng API thật và bundle không chứa mock. Service mẫu được giữ đến khi người dùng yêu cầu xóa. Tại mốc tối ưu, OPT-012 còn chờ chốt phương thức. Khi đó MySQL kiểm thử nhận `cod/vnpay/momo` với HTTP 201, còn `bank` trả 500 do giá trị không có trong enum. Sau lỗi, giỏ vẫn giữ nguyên.
 - Chờ người dùng nghiệm thu. Các kết quả đo hiệu năng dùng fixture cô lập.
 
 ### 2. Hành vi trước và sau
@@ -207,10 +208,10 @@ Worktree `UI_Shipper` · Nhánh `UI/Shipper_UI` · HEAD `a1960e2fe680ac94deeaa2f
 | Ưu tiên | File:hàm:dòng | Logic và lý do | Rủi ro nếu sai | Cách tự kiểm chứng |
 | --- | --- | --- | --- | --- |
 | Cao | `BE/src/services/client/orderService.js:createOrder:43` và `:169` | Khóa giỏ, cập nhật kho có điều kiện, khóa SKU theo một thứ tự | Bán vượt tồn, đơn trùng hoặc deadlock | Chạy test hai giỏ, cùng giỏ và rollback khi lỗi ghi dòng đơn |
-| Cao | `BE/src/services/client/reviewService.js:hasPurchasedProduct:158` và `toggleLike:224` | Join kiểm đã mua và khóa dòng khi tăng lượt thích | Gắn cờ sai hoặc mất lượt thích | Chạy test sai user, sai sản phẩm, sai trạng thái và hai like song song |
-| Cao | `BE/src/services/client/registerService.js:randomOtp6:19` | Giữ đủ sáu chữ số từ nguồn ngẫu nhiên của Node | Mất số 0 ở đầu hoặc đổi hạn dùng | Kiểm `000000` và `999999` bằng email giả lập |
-| Vừa | `BE/src/services/client/cartService.js:getCartItems:31` và `BE/src/services/client/productService.js:getProductFeed:25` | Dùng lại phần đọc, giữ vỏ phản hồi và sắp xếp của caller | Sai shape, mất transaction hoặc sai thứ tự | So JSON và tùy chọn ORM trước/sau |
-| Vừa | `BE/src/services/client/orderService.js:getOrdersByUser:274` | Lấy lần đổi trạng thái đầu tiên khớp sau khi sắp ID giảm dần | Hiển thị nhầm mốc thời gian | Thử dữ liệu có lịch sử mới hơn nhưng khác trạng thái |
+| Cao | `BE/src/services/client/reviewService.js:hasPurchasedProduct:229` và `toggleLike:294` | Join kiểm đã mua và khóa dòng khi tăng lượt thích | Gắn cờ sai hoặc mất lượt thích | Chạy test sai user, sai sản phẩm, sai trạng thái và hai like song song |
+| Cao | `BE/src/services/client/registerService.js:randomOtp6:27` | Giữ đủ sáu chữ số từ nguồn ngẫu nhiên của Node | Mất số 0 ở đầu hoặc đổi hạn dùng | Kiểm `000000` và `999999` bằng email giả lập |
+| Vừa | `BE/src/services/client/cartService.js:getCartItems:38` và `BE/src/services/client/productService.js:getProductFeed:25` | Dùng lại phần đọc, giữ vỏ phản hồi và sắp xếp của caller | Sai shape, mất transaction hoặc sai thứ tự | So JSON và tùy chọn ORM trước/sau |
+| Vừa | `BE/src/services/client/orderService.js:getOrdersByUser:277` | Lấy lần đổi trạng thái đầu tiên khớp sau khi sắp ID giảm dần | Hiển thị nhầm mốc thời gian | Thử dữ liệu có lịch sử mới hơn nhưng khác trạng thái |
 
 - Câu hỏi tự review. Nếu đã trừ SKU đầu tiên rồi phát hiện SKU thứ hai hết hàng, dữ liệu bên thua sẽ ra sao? Nếu trạng thái hiện tại là completed, một dòng history confirmed có ID lớn hơn sẽ ảnh hưởng thế nào?
 
@@ -233,7 +234,7 @@ Worktree `UI_Shipper` · Nhánh `UI/Shipper_UI` · HEAD `a1960e2fe680ac94deeaa2f
 | AC-009 | Deep-equal toàn bộ JSON với baseline, 100 đơn/104 dòng lịch sử. Số lần đọc ID 5.348 → 104. Số truy vấn giữ nguyên. |
 | AC-010 | Baseline trả 201/500 trong hai ca tranh chấp. Sau sửa, test hai giỏ nhiều SKU và cùng giỏ trả 201/400, số đơn và hàng đúng, rollback qua khi thiếu SKU sau hoặc lỗi ghi dòng hàng. |
 | AC-011 | Mã 000000 và 999999 qua mail giả, kiểm hash, TTL và chỉ dùng một lần. Suite auth/privacy qua. |
-| AC-012 | Trên MySQL strict, ba giá trị enum trả 201. `bank` trả 500, MySQL `WARN_DATA_TRUNCATED`, giữ giỏ và không ghi thêm đơn. Chưa chốt hành vi sản phẩm hoặc khảo sát dữ liệu cửa hàng. |
+| AC-012 | Tái hiện trước PR #31. Trên MySQL strict, ba giá trị enum trả 201. `bank` trả 500, MySQL `WARN_DATA_TRUNCATED`, giữ giỏ và không ghi thêm đơn. Chưa chốt hành vi sản phẩm hoặc khảo sát dữ liệu cửa hàng. |
 | AC-013 | Baseline trả 1 và 1. Sau sửa trả 1 và 2; lượt tiếp theo trả 3, thiếu review 404, khách vãng lai 401. |
 
 - BE qua 208/208 test trên MySQL 8.0 tạm. FE qua 32/32, lint và production build trong bộ nhớ. `node --check`, `git diff --check`, `git diff --cached --check` qua.
@@ -248,4 +249,4 @@ Baseline `a1960e2fe680ac94deeaa2f428545bf770a4bab9` trên nhánh `UI/Shipper_UI`
 - Điểm mở code. `FE/my-app/src/hooks/admin/useAdminOrders.js:3` import service và CSV đang dùng. `FE/my-app/src/services/api/admin/orderService.js:28` tạo CSV từ danh sách đơn thật. File bị xóa xem tại baseline, export `mockOrderService` ở dòng 719.
 - AC-007. Không còn tham chiếu runtime trong FE/BE. Test FE 32/32, lint và production build qua. Bundle vẫn chứa service thật. Fixture CSV xác nhận nội dung dòng đơn và tên file tải xuống. `git diff --check` và `git diff --cached --check` qua.
 - Kiểm tra dùng test có sẵn và fixture CSV. Chưa chạy lại thao tác xuất CSV qua UI hoặc kiểm tra script ngoài repo. Nếu cần phục hồi, lấy đúng file từ baseline.
-- Phạm vi gồm một file nguồn bị xóa, cập nhật kế hoạch và tài liệu theo dõi. OPT-012 tiếp tục chờ quyết định phương thức thanh toán.
+- Phạm vi gồm một file nguồn bị xóa, cập nhật kế hoạch và tài liệu theo dõi. OPT-012 còn chờ quyết định tại thời điểm xóa mock. Kết quả sau PR #31 được ghi ở đầu Guide.

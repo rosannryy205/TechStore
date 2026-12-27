@@ -5,10 +5,12 @@ Ngày tạo 2026-12-16 | Mốc duy nhất | Plan theo yêu cầu trực tiếp, 
 
 ## 1. Điều cần biết trước khi duyệt
 
-- **Đã tái hiện riêng tại validator** bằng cách gọi `createOrderRules()` với tên và địa chỉ hợp lệ. `BE/src/validators/orderValidators.js:32,47` chấp nhận cả số `0|12345678` và phương thức `bank` trong hai ca riêng. Dấu gạch đứng nằm trong lớp ký tự. `BE/src/models/orderModel.js:56` và `BE/src/services/orderStatusService.js:26` chỉ có cod, vnpay, momo. Chưa thử ghi đơn bank vào DB.
+- **Sau PR #31**, [validator thanh toán](../../BE/src/validators/orderValidators.js#L43) chỉ nhận `cod`, `vnpay`, `momo`. `bank` trả 400 theo [ca hồi quy](../../BE/tests/codebaseOptimization.test.js#L451). [Biểu thức kiểm tra số điện thoại](../../BE/src/validators/orderValidators.js#L28) vẫn chứa dấu gạch đứng trong lớp ký tự. [Đồng bộ API · M2](2026-12-26-dong-bo-api-change-log.md#mốc-2--checkout-cod)
+
+- **Đã tái hiện tại mốc 16/12** bằng cách gọi `createOrderRules()` với tên và địa chỉ hợp lệ. Validator ở mốc đó chấp nhận cả số `0|12345678` và phương thức `bank` trong hai ca riêng. Dấu gạch đứng nằm trong lớp ký tự. `BE/src/models/orderModel.js:56` và `BE/src/services/orderStatusService.js:36` chỉ có cod, vnpay, momo. Chưa thử ghi đơn bank vào DB.
 - **Qua đọc mã** nếu sale_price lớn hơn giá niêm yết, tìm kiếm dùng giá niêm yết còn giỏ và đơn dùng giá cao hơn. Đối chiếu `BE/src/services/client/productSearchService.js:32`, `FE/my-app/src/hooks/client/useCart.js:81`, `BE/src/services/client/orderService.js:122`. Validator tạo sản phẩm mới kiểm tra cú pháp JSON của variants.
 - **Giới hạn sẵn có** kho quản trị dùng dữ liệu mẫu, banner có thể lưu cục bộ, lỗi giao dịch sản phẩm không tự xóa ảnh đã upload. Với ma trận biến thể, giới hạn 500 dòng được kiểm sau khi đã sinh tổ hợp, bỏ một chiều có thể giữ dòng đầu trong nhiều dòng khớp. Chưa thử tải lớn.
-- Các điểm trên giữ nguyên để người dùng quyết định riêng. Đã khảo sát cấu trúc 362 tệp JS/JSX/MJS gồm test và cấu hình, đọc sâu luồng chính cùng 5 ADR, bổ sung hoặc sửa chú thích ở 38 tệp. Không đánh giá thủ công từng dòng của toàn bộ dự án.
+- Các điểm còn lại được ghi nhận để người dùng quyết định riêng. Đã khảo sát cấu trúc 362 tệp JS/JSX/MJS gồm test và cấu hình, đọc sâu luồng chính cùng 5 ADR, bổ sung hoặc sửa chú thích ở 38 tệp. Không đánh giá thủ công từng dòng của toàn bộ dự án.
 
 ## 2. Nghiệp vụ trước và sau
 
@@ -28,7 +30,7 @@ Ngày tạo 2026-12-16 | Mốc duy nhất | Plan theo yêu cầu trực tiếp, 
 
 | Ưu tiên | File, hàm và dòng | Logic và lý do | Rủi ro nếu sai | Cách tự kiểm chứng |
 | --- | --- | --- | --- | --- |
-| Cao | `AGENTS.md:58`, Mục 1.7 | Phân biệt nguồn, quyền và bước thực thi | Báo đã dùng Skill chỉ mới thấy tên | Đối chiếu ví dụ và danh mục phiên |
+| Cao | `AGENTS.md:62`, Mục 1.7 | Phân biệt nguồn, quyền và bước thực thi | Báo đã dùng Skill chỉ mới thấy tên | Đối chiếu ví dụ và danh mục phiên |
 | Cao | `BE/src/middleware/requireAuth.js:7`, requireAuth | Nạp trạng thái tài khoản hiện tại | Quyền lỗi thời | Xem accountStatusAuth.test.js |
 | Cao | `BE/src/services/client/orderService.js:172`, createOrder | Chặn tranh chấp tại UPDATE | Bán quá tồn | Theo dõi nhánh updated bằng 0 |
 | Cao | `BE/src/services/orderStatusService.js:109,131`, finishDelivery và cancelOrder | Thu COD và xử lý hủy lặp | Sai thanh toán, hoàn kho hai lần | Xem orderStatusApproval.test.js |
@@ -55,7 +57,7 @@ Các tệp sửa dưới đây gồm một tệp quy tắc và 38 tệp chỉ th
 | [`BE/src/services/client/productSearchService.js`](../../BE/src/services/client/productSearchService.js) | Biến thể giảm giá và thứ tự trả về | Giải thích vì sao nhãn và giá có thể thuộc hai SKU |
 | [`BE/src/services/client/cartService.js`](../../BE/src/services/client/cartService.js) | Khóa giỏ và cộng dồn số lượng | Phân biệt thêm vào giỏ với giữ hàng |
 | [`BE/src/controllers/client/orderController.js`](../../BE/src/controllers/client/orderController.js) | Nguồn danh tính và tổng tiền | Xác định dữ liệu do server quyết định |
-| [`BE/src/validators/orderValidators.js`](../../BE/src/validators/orderValidators.js) | Sửa mô tả payment_method | Chỉ ra chênh lệch với ENUM |
+| [`BE/src/validators/orderValidators.js`](../../BE/src/validators/orderValidators.js) | Ghi chú chênh lệch với ENUM tại mốc 16/12 | Chú thích đã được bỏ khi PR #31 sửa danh sách phương thức hợp lệ |
 | [`BE/src/services/client/orderService.js`](../../BE/src/services/client/orderService.js) | Giá, trừ kho có điều kiện, đọc sau commit và JSDoc | Phân biệt lỗi rollback với lỗi đọc lại |
 | [`BE/src/validators/adminOrderValidators.js`](../../BE/src/validators/adminOrderValidators.js) | Mã hủy, lý do và giới hạn duyệt lô | Tách yêu cầu khách và quản trị |
 | [`BE/src/services/admin/orderService.js`](../../BE/src/services/admin/orderService.js) | Ngày Việt Nam, bộ đếm và xử lý từng đơn | Giải thích tổng khác nhau và thành công một phần |
