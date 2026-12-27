@@ -2,7 +2,11 @@
 
 Ngày tạo 2026-12-01.
 
-## Thay đổi
+## Bố cục hiện hành
+
+Sau đợt thiết kế lại trang chủ, `CategoryRibbon` vẫn nằm dưới banner và mở danh sách theo danh mục. Bố cục hiện dùng `flex-wrap`, ô rộng 1/4 hàng trên mobile và 1/7 từ breakpoint `md`. Thêm danh mục sẽ xuống hàng. Các số đo cuộn ngang và chiều rộng cố định bên dưới thuộc giao diện ngày 01/12. [CategoryRibbon](../../FE/my-app/src/components/client/home/categoryRibbon.jsx#L103) · [Guide thiết kế lại trang chủ](2026-12-18-thiet-ke-lai-trang-chu-change-log.md)
+
+## Thay đổi tại mốc 01/12
 
 - Sửa `CategoryRibbon`. Trước đây, chiều rộng link phụ thuộc vào nhãn một dòng, còn hàng luôn căn giữa từ breakpoint `md`. Vì vậy, các ô icon có khoảng cách khác nhau và mục đầu bị cắt khi hàng tràn ở tablet. Sau thay đổi, các link có cùng chiều rộng theo breakpoint, nhãn tự xuống dòng và icon thẳng hàng theo mép trên. Nhãn có chiều cao tối thiểu hai dòng để chỉ số hover thẳng hàng với các tên dài một hoặc hai dòng. Hàng dùng `justify-center-safe` để tự căn giữa khi đủ chỗ và căn trái khi cần cuộn ngang. [categoryRibbon.jsx](../../FE/my-app/src/components/client/home/categoryRibbon.jsx)
 - Thêm báo cáo này để lưu số đo trước và sau, phạm vi thay đổi và kết quả kiểm tra.

@@ -80,6 +80,8 @@ Tài liệu bổ sung: mục 10 trong kế hoạch hiện có; file change log n
 
 ### 6. `BE/tests/catalogAuthGuard.test.js`
 
+- PR #31 bổ sung [ca hợp đồng thuộc tính](../../BE/tests/catalogAuthGuard.test.js#L54). POST thiếu `display_name` trả 400. Sau POST 201, GET xác nhận mã, nhãn và thứ tự `options[].value`. Form FE gửi `name`, `display_name` và mảng `options`. [Đồng bộ API · M3](2026-12-26-dong-bo-api-change-log.md#mốc-3--danh-mục-và-bộ-lọc)
+
 - **Vai trò/trạng thái:** file integration test mới, dùng `node:test`, `node:assert/strict`, Fetch/FormData/Blob và dependency BE đã có, không thêm package.
 - **Harness:** load cấu hình kết nối từ môi trường, ghi đè DB_NAME bằng `techstore_catalog_test_${process.pid}` trước khi import models; JWT_SECRET ngẫu nhiên riêng cho tiến trình. Tạo schema mới, sync models, seed fixture admin/staff/customer active và staff/admin locked cùng Brand/Category/Attribute/Option. App thật listen ở cổng ngẫu nhiên trên `127.0.0.1`.
 - **Cô lập/dọn dẹp:** xác thực định dạng tên schema; chỉ drop nếu chính hook đã tạo thành công. `after()` dùng các khối finally để đóng server, Sequelize, drop đúng schema test và đóng kết nối quản trị. Không gọi connectDB/seed trên database cửa hàng. Không xóa file upload người dùng.

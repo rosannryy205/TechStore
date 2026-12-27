@@ -2,6 +2,8 @@
 
 ## A. Tổng quan chức năng
 
+> **Cập nhật sau PR #31.** Các số liệu kiểm thử bên dưới thuộc mốc duyệt đơn ban đầu. Khi đọc mã hiện hành, xem các ghi chú tại C.16 và C.33–C.39. [Đồng bộ API · M3](2026-12-26-dong-bo-api-change-log.md#mốc-3--danh-mục-và-bộ-lọc) · [Đồng bộ API · M4](2026-12-26-dong-bo-api-change-log.md#mốc-4--http-client-và-phiên)
+
 **Phạm vi báo cáo:** phân tích code thực tế trong working tree của TechStore, không phải kế hoạch hay nhật ký hoạt động. Gốc dự án là `C:/Users/USER/orca/workspaces/TechStore/Xây-dựng-chức-năng-duyệt-trạng-thái-đơn-hàng`; mọi đường dẫn dưới đây tính đầy đủ từ gốc này. Giữ tên tài liệu hiện có theo yêu cầu trực tiếp của người dùng.
 
 **Yêu cầu ban đầu:** thay dữ liệu mẫu quản trị đơn bằng FE/BE thật, cho Admin/Staff duyệt tuần tự đến Shipping, hủy theo quyền/điều kiện thanh toán, lưu lịch sử và gửi email khi đang giao hoặc yêu cầu hủy thành công/thất bại có lý do. Completed và phần Shipper để nâng cấp sau.
@@ -59,13 +61,13 @@ Bảng bao gồm toàn bộ 46 file code/cấu hình/request đã tạo hoặc s
 | [FE/my-app/src/components/client/userProfile/OrderTrackingStepper.jsx](<../../FE/my-app/src/components/client/userProfile/OrderTrackingStepper.jsx>) | Sửa | OrderTrackingStepper dòng 52; nhánh cancelled và timestamp hiện tại | Không tạo một lịch sử/thời gian mà DB chưa lưu. |
 | [FE/my-app/src/components/client/userProfile/ProfileOrderCard.jsx](<../../FE/my-app/src/components/client/userProfile/ProfileOrderCard.jsx>) | Sửa | ProfileOrderCard; statusInfo và canCancel | Đồng nhất quyền hủy giữa thẻ và drawer, gồm cả đơn cũ. |
 | [FE/my-app/src/constants/orderStatus.js](<../../FE/my-app/src/constants/orderStatus.js>) | Sửa | needsOrderReview dòng 109; canCustomerCancelOrder dòng 115 | Có một quy tắc hiển thị chung thay vì sửa hai component cùng lúc. |
-| [FE/my-app/src/hooks/admin/useAdminOrders.js](<../../FE/my-app/src/hooks/admin/useAdminOrders.js>) | Sửa | useAdminOrders dòng 5; effects danh sách/chi tiết; mutate và các handler | Không thao tác nhầm đơn đã bị ẩn khi thay tập kết quả. |
-| [FE/my-app/src/hooks/client/useUserProfile.js](<../../FE/my-app/src/hooks/client/useUserProfile.js>) | Sửa | cancelRequests/cancelBusy; executeCancelOrder từ dòng 97 | Bảo toàn một lần yêu cầu của khách giữa các lần gửi lại. |
+| [FE/my-app/src/hooks/admin/useAdminOrders.js](<../../FE/my-app/src/hooks/admin/useAdminOrders.js>) | Sửa | useAdminOrders dòng 7; effects danh sách/chi tiết; mutate và các handler | Không thao tác nhầm đơn đã bị ẩn khi thay tập kết quả. |
+| [FE/my-app/src/hooks/client/useUserProfile.js](<../../FE/my-app/src/hooks/client/useUserProfile.js>) | Sửa | cancelRequests/cancelBusy; executeCancelOrder từ dòng 103 | Bảo toàn một lần yêu cầu của khách giữa các lần gửi lại. |
 | [FE/my-app/src/layouts/adminLayout.jsx](<../../FE/my-app/src/layouts/adminLayout.jsx>) | Sửa | AdminLayoutInner effect và Outlet, dòng 58–92 | Bảo toàn state khi cập nhật tiêu chí và tránh mất drawer do loading của layout. |
 | [FE/my-app/src/pages/admin/orders/orderManagement.jsx](<../../FE/my-app/src/pages/admin/orders/orderManagement.jsx>) | Sửa | OrderManagement dòng 12; fieldset/error/bulkResult/detail status | Thể hiện trạng thái API và kết quả một phần rõ ràng thay vì chỉ toast thành công chung. |
 | [FE/my-app/src/services/api/admin/orderService.js](<../../FE/my-app/src/services/api/admin/orderService.js>) | Tạo mới | normalize:4; adminOrderService:5; exportOrdersCsv:28 | Đưa mock caller sang native Fetch API đúng hợp đồng BE. |
 | [FE/my-app/src/services/api/client/orderService.js](<../../FE/my-app/src/services/api/client/orderService.js>) | Sửa | orderService.cancelOrder dòng 15 | Làm caller hiện có tương thích yêu cầu chống replay của API. |
-| [FE/my-app/tests/orderManagement.test.mjs](<../../FE/my-app/tests/orderManagement.test.mjs>) | Tạo mới | Harness/mount dòng 10–37; sáu test dòng 39–150 | Đo hành vi hook khi API chậm/lỗi mà không mock implementation riêng của hook. |
+| [FE/my-app/tests/orderManagement.test.mjs](<../../FE/my-app/tests/orderManagement.test.mjs>) | Tạo mới | Harness/mount dòng 10–37; chín test từ dòng 40 | Đo hành vi hook khi API chậm/lỗi mà không mock implementation riêng của hook. |
 | [postman/collections/TechStore API/Admin - Orders/advanceOrder.request.yaml](<../../postman/collections/TechStore API/Admin - Orders/advanceOrder.request.yaml>) | Tạo mới | PATCH URL, JSON body và script afterResponse | Cho developer tái hiện contract advance mà không tự đoán tên trường. |
 | [postman/collections/TechStore API/Admin - Orders/bulkAdvance.request.yaml](<../../postman/collections/TechStore API/Admin - Orders/bulkAdvance.request.yaml>) | Tạo mới | POST bulk-status, orders array và script afterResponse | Mô tả chính xác shape bulk thay cho mảng ID trần của mock cũ. |
 | [postman/collections/TechStore API/Admin - Orders/cancelOrder.request.yaml](<../../postman/collections/TechStore API/Admin - Orders/cancelOrder.request.yaml>) | Tạo mới | PUT cancel, beforeRequest và afterResponse | Cho developer kiểm hủy có lý do và không hoàn kho/email lần nữa khi retry cùng ý định. |
@@ -474,6 +476,8 @@ Bảng bao gồm toàn bộ 46 file code/cấu hình/request đã tạo hoặc s
 - **Ảnh hưởng đến code khác:** POST bulk-status, bulkRules và bảng bulkResult FE. loadActor được gọi lại theo mỗi mutation, thêm truy vấn nhưng giữ service tự bảo vệ.
 
 ### C.16. `BE/src/services/client/emailService.js`
+
+- Hiện `sendVerificationEmail` gửi OTP qua [Resend](../../BE/src/services/client/emailService.js#L93). Worker email đơn hàng vẫn dùng [createTransport](../../BE/src/services/client/emailService.js#L3) cho SMTP. Phần dưới ghi lại triển khai tại mốc duyệt đơn.
 
 #### 1. Thông tin file
 
@@ -1052,11 +1056,13 @@ Bảng bao gồm toàn bộ 46 file code/cấu hình/request đã tạo hoặc s
 - **Đường dẫn từ gốc TechStore:** `FE/my-app/src/hooks/admin/useAdminOrders.js`.
 - **Vai trò:** Điều phối state/query/chi tiết và mutation quản trị.
 - **Trạng thái:** Sửa.
-- **Vị trí đối chiếu:** useAdminOrders dòng 5; effects danh sách/chi tiết; mutate và các handler.
+- **Vị trí đối chiếu:** useAdminOrders dòng 7; effects danh sách/chi tiết; mutate và các handler.
 
 #### 2. Nội dung code đã thêm hoặc chỉnh sửa
 
 ##### Filters, metadata, selection và URL tab
+
+- Sau PR #31, [handleSearchChange](../../FE/my-app/src/hooks/admin/useAdminOrders.js#L153) trim để đếm như BE, kể cả ký tự có dấu chọn kiểu hiển thị emoji. Quá 100 ký tự thì báo lỗi và giữ kết quả hiện tại.
 
 - **Trước khi sửa:** State rời cho từng filter; mock trả metadata; selection có thể giữ ID qua trang khác; đổi URL có thể giữ lựa chọn không mong muốn.
 - **Đã thay đổi gì / sau khi sửa:** Gom filters gồm search/payment/date/sort/page; nhận result từ BE; changeFilter đưa page=1 và bỏ selection; handlePageChange bỏ chọn; selectionStatus xử lý cả Back/Forward.
@@ -1129,7 +1135,7 @@ Bảng bao gồm toàn bộ 46 file code/cấu hình/request đã tạo hoặc s
 - **Đường dẫn từ gốc TechStore:** `FE/my-app/src/hooks/client/useUserProfile.js`.
 - **Vai trò:** Điều phối trang tài khoản, danh sách và yêu cầu hủy khách.
 - **Trạng thái:** Sửa.
-- **Vị trí đối chiếu:** cancelRequests/cancelBusy; executeCancelOrder từ dòng 97.
+- **Vị trí đối chiếu:** cancelRequests/cancelBusy; executeCancelOrder từ dòng 103.
 
 #### 2. Nội dung code đã thêm hoặc chỉnh sửa
 
@@ -1145,6 +1151,8 @@ Bảng bao gồm toàn bộ 46 file code/cấu hình/request đã tạo hoặc s
 - **Ảnh hưởng đến code khác:** Client orderService.cancelOrder, controller/validator và Attempt model. Mã không persist qua reload trình duyệt; request mới sau reload có thể là lần yêu cầu mới theo contract.
 
 ##### Refetch sau HTTP 409 và giữ lý do từ chối
+
+- Trong cùng hook, [lưu hồ sơ](../../FE/my-app/src/hooks/client/useUserProfile.js#L143) hiện gọi `refreshMe({ background: true })` sau PUT. Nếu tải lại lỗi tạm thời, UI giữ phiên và báo hồ sơ đã lưu nhưng chưa cập nhật hiển thị.
 
 - **Trước khi sửa:** Sau từ chối hủy chỉ set ordersError, nên đơn vừa được Staff duyệt vẫn có thể hiện Pending và nút Hủy.
 - **Đã thay đổi gì / sau khi sửa:** Trong catch, nếu status=409 thì await fetchOrders trước, sau đó set lại lý do từ response.
@@ -1272,7 +1280,7 @@ Bảng bao gồm toàn bộ 46 file code/cấu hình/request đã tạo hoặc s
 - **Đường dẫn từ gốc TechStore:** `FE/my-app/tests/orderManagement.test.mjs`.
 - **Vai trò:** Test hook/HTTP boundary và render UI khách bằng Node, Vite SSR, jsdom.
 - **Trạng thái:** Tạo mới.
-- **Vị trí đối chiếu:** Harness/mount dòng 10–37; sáu test dòng 39–150.
+- **Vị trí đối chiếu:** Harness/mount dòng 10–37; chín test từ dòng 40.
 
 #### 2. Nội dung code đã thêm hoặc chỉnh sửa
 
@@ -1288,6 +1296,8 @@ Bảng bao gồm toàn bộ 46 file code/cấu hình/request đã tạo hoặc s
 - **Ảnh hưởng đến code khác:** Module/hook/service thật chạy dưới SSR. Không chứng minh pixel/mobile, browser download hay SMTP.
 
 ##### Sáu ca hồi quy người dùng quan sát được
+
+- Sáu ca bên dưới thuộc mốc ban đầu. [Suite hiện hành](../../FE/my-app/tests/orderManagement.test.mjs#L40) còn kiểm chuyển sang Đang giao theo đích BE, giới hạn tìm kiếm và tải lại hồ sơ lỗi sau khi lưu.
 
 - **Trước khi sửa:** Chưa có thành phần này trong phiên bản HEAD đối chiếu.
 - **Đã thay đổi gì / sau khi sửa:** Kiểm bỏ selection khi đổi page/filter/tab; lỗi retry giữ search; response cũ không ghi đè; drawer còn mở khi đơn rời filter; bulk có lỗi từng đơn và chặn click lặp; khách409 refetch; render legacy không giả COD.

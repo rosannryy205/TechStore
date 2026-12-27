@@ -36,7 +36,7 @@ Trạng thái đã triển khai, chờ người dùng nghiệm thu. [Plan đã d
 
 ## 5. Phạm vi thay đổi
 
-- Sửa ba file source trong bảng. Bổ sung kiểm tra `404 NOT_FOUND` và `409 ACCOUNT_ALREADY_APPROVED` trong [`BE/tests/internalAccountApproval.test.js`](../../BE/tests/internalAccountApproval.test.js#L170). Các file đó đã có thay đổi trước task, nên diff nghiệm thu dựa trên bản sao worktree trước refactor và các dòng test vừa bổ sung.
+- Sửa ba file source trong bảng. Bổ sung kiểm tra `404 NOT_FOUND` và `409 ACCOUNT_ALREADY_APPROVED` trong [`BE/tests/internalAccountApproval.test.js`](../../BE/tests/internalAccountApproval.test.js#L179). Các file đó đã có thay đổi trước task, nên diff nghiệm thu dựa trên bản sao worktree trước refactor và các dòng test vừa bổ sung.
 - Hồi quy đi qua route, validation, transaction, dữ liệu trả về, trạng thái phiên và UI hiện có. Không cần cập nhật DB hoặc cấu hình để triển khai.
 - Thêm plan đã duyệt, Guide này và báo cáo review độc lập. Không có sai khác về phạm vi được duyệt.
 

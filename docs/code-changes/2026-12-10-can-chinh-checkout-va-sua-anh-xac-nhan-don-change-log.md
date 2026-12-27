@@ -21,6 +21,8 @@ Baseline `7f1603ae75c7949109e6200d8ec857da91d1c5fc` · Worktree `chinh-sua-giao-
 
 ## 3. Luồng xử lý
 
+- Sau PR #31, [checkout chỉ hiển thị COD](../../FE/my-app/src/components/client/checkout/PaymentMethodSelector.jsx#L3). API nhận `cod`, `vnpay`, `momo`, dùng COD khi thiếu trường và [trả 400 cho bank](../../BE/src/validators/orderValidators.js#L43). [Đồng bộ API · M2](2026-12-26-dong-bo-api-change-log.md#mốc-2--checkout-cod)
+
 - Giỏ chọn ảnh theo biến thể → checkout gửi địa chỉ gồm đường và tỉnh/thành phố → API trả đơn → trang xác nhận ghép từng dòng đơn với ảnh từ giỏ.
 - Giỏ có biến thể 7 màu đen và 9 màu xanh. API trả dòng 9 trước dòng 7. Hai ảnh vẫn đi với đúng biến thể.
 - Khi API trả lỗi tạo đơn, checkout giữ thông tin đã nhập để khách thử lại. Ảnh trả HTTP 404 được đổi sang ảnh mặc định.
@@ -40,7 +42,7 @@ Câu hỏi tự review. Nếu API trả các dòng đơn theo thứ tự ngượ
 
 - Sửa `CheckoutForm.jsx` và `useCheckout.js` cho bố cục, dữ liệu địa chỉ và chuyển ảnh đến trang xác nhận.
 - Sửa `useCart.js`, `orderSuccess.jsx` và `OrderItemsSummary.jsx` cho nguồn ảnh tại giỏ, checkout và xác nhận.
-- Sửa `FE/my-app/tests/authSession.test.mjs` để kiểm tra luồng giỏ → checkout → xác nhận. Thêm tài liệu này. Hồi quy gồm tải giỏ, mất phiên khi gửi đơn và quyền xem trang xác nhận.
+- Sửa [ca hồi quy ảnh theo biến thể](../../FE/my-app/tests/authSession.test.mjs#L341) để kiểm tra luồng giỏ → checkout → xác nhận. Thêm tài liệu này. Hồi quy gồm tải giỏ, mất phiên khi gửi đơn và quyền xem trang xác nhận.
 - Hợp đồng API, cơ sở dữ liệu và quyền truy cập nằm ngoài phần sửa. `package-lock.json` đã thay đổi lúc bắt đầu. `AGENTS.md` thay đổi trong lúc làm việc, tách khỏi diff của task.
 
 ## 6. Kiểm chứng và nghiệm thu

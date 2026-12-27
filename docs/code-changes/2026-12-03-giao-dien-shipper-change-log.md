@@ -4,18 +4,23 @@ Ngày tạo 2026-12-03 · Mốc 1A và 1B · Worktree `UI_Shipper` · Baseline `
 
 [Kế hoạch đã duyệt](../task-plans/2026-12-03-giao-dien-shipper-plan.md) · [Review độc lập](../code-reviews/2026-12-03-giao-dien-shipper-code-review.md)
 
+## Đọc theo mã hiện hành
+
+- Shipper đăng nhập tại `/admin/login` qua `useInternalLogin` và mở `/shipper`. Nếu đăng nhập nhận phản hồi `2xx` sai định dạng, hook đọc lại `/me` rồi ghi nhận lỗi. Nếu `/me` khôi phục được phiên Shipper, trang chuyển đến `/shipper` trước khi hiện thông báo. Nếu vẫn ở form, người dùng thấy lỗi. API đọc và hủy đơn của khách yêu cầu vai trò Customer. [Route Shipper](../../FE/my-app/src/App.jsx#L145) · [Hook đăng nhập nội bộ](../../FE/my-app/src/hooks/admin/useInternalLogin.js#L11) · [Chuyển hướng theo vai trò](../../FE/my-app/src/pages/admin/internalLogin.jsx#L10) · [API đơn khách](../../BE/src/routes/client/orderRoutes.js#L17)
+- Bản xem thử chỉ mount ở development và tính tuyến qua Vietmap. Phần dùng ORS và các kết quả kiểm thử ở mốc 1 ghi lại bản triển khai cũ. Luồng địa chỉ hiện hành ưu tiên Autocomplete, dùng Search khi không còn ứng viên hợp lệ và dùng Place lấy tọa độ của ứng viên được chọn. [Route xem thử](../../BE/src/app.js#L69) · [Guide GPS](2026-12-10-giao-hang-gps-change-log.md) · [Mã tra địa chỉ](../../BE/src/services/client/shipperGeocodingService.js#L22)
+
 ## Hai nút kết quả giao và Đăng xuất
 
 - Chi tiết đơn mẫu có nút **Giao thành công** và **Giao thất bại**. Xác nhận thì lưu kết quả theo mã đơn trong phiên xem thử. Ví dụ `TS-101` giao thành công và `TS-102` giao thất bại vẫn hiện đúng khi chuyển qua lại. Bấm Quay lại trong hộp xác nhận giữ nguyên kết quả của đơn. Tải lại trang khởi tạo dữ liệu mẫu.
 - Header thay các nút tìm kiếm và giỏ hàng bằng **Đăng xuất**, đồng thời bỏ nút Bản đồ ở hàng phụ. Nút Đăng xuất gọi `AuthContext.logout`. Header kiểm theo bố cục Tailwind hiện tại.
-- **Mở code** — [`ShipperOrderDetail` và xác nhận](../../FE/my-app/src/components/admin/shipper/shipperOrderDetail.jsx#L23) · [`handleRecordPreviewOutcome`](../../FE/my-app/src/pages/admin/shipperPreview.jsx#L72) · [`handleLogout`](../../FE/my-app/src/pages/admin/shipperPreview.jsx#L63) · [Nút Đăng xuất](../../FE/my-app/src/components/admin/shipper/shipperPreviewHeader.jsx#L56).
+- **Mở code** — [`ShipperOrderDetail` và xác nhận](../../FE/my-app/src/components/admin/shipper/shipperOrderDetail.jsx#L23) · [`handleRecordPreviewOutcome`](../../FE/my-app/src/pages/admin/shipperPreview.jsx#L59) · [`handleLogout`](../../FE/my-app/src/pages/admin/shipperPreview.jsx#L50) · [Nút Đăng xuất](../../FE/my-app/src/components/admin/shipper/shipperPreviewHeader.jsx#L61).
 - **Phạm vi** — Sửa `shipperPreview.jsx`, `shipperOrderDetail.jsx`, `shipperPreviewHeader.jsx`, `GLOSSARY.md` và tài liệu cùng task. Ghi kết quả đơn thật cần role Shipper, phân công và quy tắc khi giao thất bại. Đã mở các câu hỏi trong [biên bản vòng 3](../interviews/2026-12-03-giao-dien-shipper-interview.md#vòng-3--kết-quả-giao-hàng).
 - **Kiểm chứng** — Orca ở 1440 và 390 px thấy đúng header, hai nút kết quả và không tràn ngang ở 390 px. Kiểm hủy xác nhận, xác nhận cả hai kết quả trên hai đơn khác nhau, giữ kết quả khi đổi đơn, đăng xuất về trang chủ và `/api/auth/me` trả 401. FE lint, build, 32 test và 12 test hồi quy duyệt đơn ở BE đạt.
 
 ## Đồng bộ logo và chuyển giao diện sang Tailwind
 
-- Header Shipper dùng cùng nét tia sét với trang cửa hàng và quản trị. Dùng nền Action Blue và cách đặt chữ TECHSTORE của thanh quản trị. Trên mobile, cả cụm logo nằm giữa thanh 44 px và liên kết về trang chủ. [Header Shipper](../../FE/my-app/src/components/admin/shipper/shipperPreviewHeader.jsx#L40) · [Header cửa hàng](../../FE/my-app/src/components/header.jsx#L303) · [Header quản trị](../../FE/my-app/src/components/headerAdmin.jsx#L414)
-- Chuyển token, breakpoint, bố cục, trạng thái và selector bản đồ sang utility Tailwind tại page và các component Shipper. Bỏ `shipperPreview.css`. Leaflet nạp stylesheet gốc để bố trí tile và điều khiển bản đồ. [Token Shipper](../../FE/my-app/src/pages/admin/shipperPreview.jsx#L11) · [Utility bản đồ](../../FE/my-app/src/components/admin/shipper/shipperMap.jsx#L8)
+- Tại mốc này, Header Shipper dùng tia sét theo nhận diện cũ. Trong mã hiện hành, logo ở giữa thanh mobile. Bản xem thử liên kết về trang chủ, còn trang Shipper thật liên kết về `/shipper`. [Header Shipper](../../FE/my-app/src/components/admin/shipper/shipperPreviewHeader.jsx#L40) · [Header cửa hàng](../../FE/my-app/src/components/header.jsx#L303) · [Header quản trị](../../FE/my-app/src/components/headerAdmin.jsx#L540)
+- Chuyển token, breakpoint, bố cục, trạng thái và selector bản đồ sang utility Tailwind tại page và các component Shipper. Bỏ `shipperPreview.css`. Leaflet nạp stylesheet gốc để bố trí tile và điều khiển bản đồ. [Token Shipper](../../FE/my-app/src/components/admin/shipper/shipperTheme.js#L4) · [Utility bản đồ](../../FE/my-app/src/components/admin/shipper/shipperMap.jsx#L8)
 - Phạm vi sửa gồm `shipperPreview.jsx`, `shipperPreviewHeader.jsx`, `shipperOrderDetail.jsx`, `shipperMap.jsx` và tài liệu task. Tự review cho thay đổi giao diện cục bộ. FE lint, build và 32 test đạt. Orca xác nhận hình logo trùng cửa hàng và quản trị tại 390, 768, 1024 và 1440 px. Đã kiểm thanh 44/52 px, nút zoom 44 px, focus tìm kiếm, tràn ngang và tuyến thật 1,4 km bằng fixture Staff.
 
 ## Sửa sau khi người dùng xem thử · Header và kết nối Backend
@@ -23,7 +28,7 @@ Ngày tạo 2026-12-03 · Mốc 1A và 1B · Worktree `UI_Shipper` · Baseline `
 - **Nguyên nhân.** Header ban đầu thiếu hàng điều hướng phụ và bị ẩn ở màn chi tiết mobile. Vite của `UI_Shipper` tại cổng 5175 dùng URL mặc định cổng 3000. Backend ở cổng đó thuộc worktree khác và trả 404 cho API Shipper. ORS vẫn trả tuyến khi gọi với cặp tọa độ mẫu.
 - **Sửa header.** Thanh toàn cục nền đen 44 px và thanh Shipper phủ mờ 52 px cùng ghim trên đầu khi cuộn. Dưới 834 px có menu thu gọn, tên TechStore ở giữa và nút Bản đồ ở hàng dưới. Tìm kiếm, mở danh sách, mở bản đồ và quay lại đều thao tác được cả từ màn chi tiết.
 - **Sửa kết nối.** Trong worktree này, `BE/.env` dùng `PORT=4317` và `FE/my-app/.env.development.local` trỏ API dev sang cổng 4317. Hai file cấu hình cục bộ được Git bỏ qua. Backend ở cổng 4317 đã chạy trong terminal Orca, khởi động bằng kết nối DB hiện có để phục vụ API, không chạy đồng bộ schema. Cổng 3000 vẫn phục vụ worktree kia.
-- **Mở code.** Header tại [`shipperPreviewHeader.jsx:9`](../../FE/my-app/src/components/admin/shipper/shipperPreviewHeader.jsx#L9). Focus và chuyển màn tại [`shipperPreview.jsx:59`](../../FE/my-app/src/pages/admin/shipperPreview.jsx#L59) và [`shipperOrderDetail.jsx:14`](../../FE/my-app/src/components/admin/shipper/shipperOrderDetail.jsx#L14). Thông báo lỗi API tại [`useShipperDirections.js:13`](../../FE/my-app/src/hooks/admin/useShipperDirections.js#L13).
+- **Mở code.** Header tại [`shipperPreviewHeader.jsx:9`](../../FE/my-app/src/components/admin/shipper/shipperPreviewHeader.jsx#L9). Focus và chuyển màn tại [`handleShowOrders`](../../FE/my-app/src/pages/admin/shipperPreview.jsx#L46) và [`shipperOrderDetail.jsx:14`](../../FE/my-app/src/components/admin/shipper/shipperOrderDetail.jsx#L14). Thông báo lỗi API tại [`useShipperDirections.js:13`](../../FE/my-app/src/hooks/admin/useShipperDirections.js#L13).
 - **Kiểm chứng.** Cùng request thiếu phiên trả 404 ở cổng 3000 và 401 đúng rào chắn ở cổng 4317. Xác nhận Vite tại 5175 đang dùng 4317. Với phiên Staff trên fixture cô lập, bấm “Dùng điểm xuất phát mẫu” trả tuyến ORS 1.403,2 m trong 143,1 giây và vẽ tuyến trong Orca. Mô phỏng 404 trên UI cho thấy thông báo chỉ rõ Backend thiếu API, sau đó thử lại thành công. Đo header 44/52 px ở 1440 và 390 px, kiểm menu và focus tìm kiếm từ màn chi tiết. Xác nhận chuyển menu tại 834 px và không tràn ngang ở 360, 768, 834 và 1024 px. FE lint, build và 32 test đạt. Hai test API Shipper đạt. Build production không chứa URL dev cổng 4317.
 - **Phạm vi kiểm chứng.** Phần sửa này được tự review. Kết quả tuyến trong trình duyệt dùng dữ liệu và phiên Staff của fixture. Backend dev thực tế được kiểm tra đường dẫn, rào chắn phiên và cấu hình URL. Chưa xác minh GPS trên điện thoại vật lý.
 
@@ -43,7 +48,7 @@ Ngày tạo 2026-12-03 · Mốc 1A và 1B · Worktree `UI_Shipper` · Baseline `
 
 ## 3. Luồng xử lý
 
-- Luồng chính — Menu *Đơn hàng → Theo dõi bản đồ (Shipper)* → chọn đơn mẫu → điểm xuất phát GPS hoặc điểm mẫu → API nội bộ → ORS → bản đồ vẽ tuyến.
+- Luồng tại mốc xem thử ban đầu — Menu *Đơn hàng → Theo dõi bản đồ (Shipper)* → chọn đơn mẫu → điểm xuất phát GPS hoặc điểm mẫu → API nội bộ → ORS → bản đồ vẽ tuyến.
 - Ví dụ thành công — Với `TS-101` và điểm xuất phát mẫu, ORS trả đường dài 1.403,2 m trong 143,1 giây. UI hiển thị khoảng 1,4 km và 2 phút.
 - Ví dụ lỗi — Từ chối GPS vẫn xem được địa chỉ và có thể yêu cầu tuyến từ điểm mẫu. Khi đổi sang `TS-102` trong lúc chờ tuyến `TS-101`, request cũ bị hủy và kết quả về muộn bị bỏ qua.
 
@@ -53,7 +58,7 @@ Ngày tạo 2026-12-03 · Mốc 1A và 1B · Worktree `UI_Shipper` · Baseline `
 | --- | --- | --- | --- | --- |
 | Cao | [`FE/my-app/src/pages/admin/shipperPreview.jsx:26`](../../FE/my-app/src/pages/admin/shipperPreview.jsx#L26) · [`shipperOrderDetail.jsx:14`](../../FE/my-app/src/components/admin/shipper/shipperOrderDetail.jsx#L14) | `ShipperPreview` giữ đơn đang chọn khi mở/đóng chi tiết hoặc đổi kích thước. Dưới 834 px chỉ hiện một màn. | Chọn nhầm đơn, mất focus hoặc thao tác bị che trên điện thoại. | Mở `TS-101` ở 390 px, quay về, kiểm đúng dòng được chọn và nhận focus. |
 | Cao | [`FE/my-app/src/hooks/admin/useShipperDirections.js:47`](../../FE/my-app/src/hooks/admin/useShipperDirections.js#L47) · [`shipperMap.jsx`](../../FE/my-app/src/components/admin/shipper/shipperMap.jsx) | `requestDirections` xin GPS theo thao tác người dùng và hủy yêu cầu cũ. `ShipperMap` xử lý vòng đời bản đồ, lỗi tile và vừa khung tuyến khi đổi viewport. | Tuyến đơn cũ xuất hiện trên đơn mới, lỗi làm mất thao tác. | Chuyển đơn lúc đang tính tuyến. Thử từ chối GPS rồi chọn điểm mẫu. |
-| Cao | [`BE/src/app.js:66`](../../BE/src/app.js#L66) · [`BE/src/routes/admin/shipperPreviewRoutes.js:19`](../../BE/src/routes/admin/shipperPreviewRoutes.js#L19) · [`shipperDirectionsService.js:6`](../../BE/src/services/admin/shipperDirectionsService.js#L6) | Mount dev-only, kiểm phiên/quyền/tọa độ và hạn mức. `getDirections` gửi khóa từ server, chuẩn hóa GeoJSON và xử lý timeout. | Mất hạn mức, sai thứ tự tọa độ hoặc hiển thị đường sai. | Chạy test API. So sánh phiên Staff với Customer và gửi vĩ độ 91. |
+| Cao | [`app.js` · mount dev](../../BE/src/app.js#L69) · [`shipperPreviewRoutes.js` · POST directions](../../BE/src/routes/admin/shipperPreviewRoutes.js#L27) · [`shipperDirectionsService.js` · getDirections](../../BE/src/services/admin/shipperDirectionsService.js#L3) | Mount dev-only, kiểm phiên/quyền/tọa độ và hạn mức. `getDirections` gửi khóa từ server, chuẩn hóa GeoJSON và xử lý timeout. | Mất hạn mức, sai thứ tự tọa độ hoặc hiển thị đường sai. | Chạy test API. So sánh phiên Staff với Customer và gửi vĩ độ 91. |
 | Vừa | [`AGENTS.md:162`](../../AGENTS.md#L162) | Đọc `DESIGN.md` tại root trước khi làm UI, dùng token và ghi bằng chứng kiểm tra responsive. | Quy chuẩn thiết kế bị bỏ qua khi thay đổi UI lần sau. | Kiểm mục quy chuẩn và bảng đối chiếu ở dưới. |
 
 - Câu hỏi tự review — Chuyện gì xảy ra nếu kết quả của `TS-101` về sau khi đã chọn `TS-102`? API xử lý thế nào với phiên Customer hợp lệ?
@@ -121,10 +126,10 @@ Ngày cập nhật 2026-12-04 · Worktree `UI_Shipper` · Nhánh `UI/Shipper_UI`
 | Ưu tiên | Điểm mở | Logic và rủi ro | Cách tự kiểm chứng |
 | --- | --- | --- | --- |
 | Cao | [addShipperDelivery.js · migrate:21](../../BE/src/migrations/addShipperDelivery.js#L21) | Mở rộng enum, thêm quyền và khóa ngoại. Sai ở đây ảnh hưởng toàn bộ luồng đọc/ghi Order. | Chạy migration hai lần trên schema cũ, kiểm đơn cũ và FK. |
-| Cao | [orderStatusService.js · advanceOrder:52](../../BE/src/services/orderStatusService.js#L52) · [deliveryAccessService.js · updateDeliveryAccess:12](../../BE/src/services/admin/deliveryAccessService.js#L12) | Duyệt đơn lẻ, hàng loạt kiểm quyền của phiên hiện tại. | Admin thu hồi quyền, dùng lại phiên Staff để thử duyệt. |
-| Cao | [orderStatusService.js · claimOrder:76](../../BE/src/services/orderStatusService.js#L76) | Khóa Order để một đơn chỉ có một người nhận. | Hai phiên gửi nhận đơn đồng thời, bên thắng gửi lại. |
-| Cao | [orderStatusService.js · finishDelivery:93](../../BE/src/services/orderStatusService.js#L93) | Kiểm người phụ trách, COD và lịch sử trong cùng giao dịch. | Thử sai Shipper, thiếu xác nhận thu COD và lỗi ghi lịch sử. |
-| Vừa | [shipper.jsx · Shipper:13](../../FE/my-app/src/pages/client/shipper.jsx#L13) · [shipperDeliveryDetail.jsx · ShipperDeliveryDetail:8](../../FE/my-app/src/components/admin/shipper/shipperDeliveryDetail.jsx#L8) | Hai danh sách có cùng nguồn dữ liệu với chi tiết. Khi mục đã chọn biến mất, chi tiết được đóng. | Mở hai phiên, nhận trên một phiên rồi làm mới phiên kia. Kiểm bàn phím và trạng thái form. |
+| Cao | [orderStatusService.js · advanceOrder:62](../../BE/src/services/orderStatusService.js#L62) · [deliveryAccessService.js · updateDeliveryAccess:51](../../BE/src/services/admin/deliveryAccessService.js#L51) | Duyệt đơn lẻ, hàng loạt kiểm quyền của phiên hiện tại. | Admin thu hồi quyền, dùng lại phiên Staff để thử duyệt. |
+| Cao | [orderStatusService.js · claimOrder:88](../../BE/src/services/orderStatusService.js#L88) | Khóa Order để một đơn chỉ có một người nhận. | Hai phiên gửi nhận đơn đồng thời, bên thắng gửi lại. |
+| Cao | [orderStatusService.js · finishDelivery:106](../../BE/src/services/orderStatusService.js#L106) | Kiểm người phụ trách, COD và lịch sử trong cùng giao dịch. | Thử sai Shipper, thiếu xác nhận thu COD và lỗi ghi lịch sử. |
+| Vừa | [shipper.jsx · Shipper:15](../../FE/my-app/src/pages/client/shipper.jsx#L15) · [shipperDeliveryDetail.jsx · ShipperDeliveryDetail:17](../../FE/my-app/src/components/admin/shipper/shipperDeliveryDetail.jsx#L17) | Hai danh sách có cùng nguồn dữ liệu với chi tiết. Khi mục đã chọn biến mất, chi tiết được đóng. | Mở hai phiên, nhận trên một phiên rồi làm mới phiên kia. Kiểm bàn phím và trạng thái form. |
 
 - Câu hỏi tự review — Nếu yêu cầu nhận đơn thành công nhưng mất phản hồi, lần gửi lại tác động gì đến lịch sử? Nếu thu hồi quyền trong lúc Staff còn mở trang, Backend dựa vào dữ liệu nào ở lần duyệt tiếp theo?
 
@@ -176,16 +181,16 @@ Trạng thái **Đã triển khai, đã kiểm thử giả lập và VIETMAP th�
 
 ### 3. Luồng xử lý
 
-- Chọn đơn → gửi ID → Backend đọc chuỗi địa chỉ từ đơn hợp lệ → VIETMAP Geocode/Place trả điểm → đối chiếu địa chỉ và quyền → Leaflet hiển thị ghim.
+- Tại mốc 3, chọn đơn → gửi ID → Backend đọc chuỗi địa chỉ từ đơn hợp lệ → VIETMAP Geocode/Place trả điểm → đối chiếu địa chỉ và quyền → Leaflet hiển thị ghim.
 - Nếu đổi đơn khi đang tải, hủy request và bỏ phản hồi cũ. Nếu Shipper khác giành đơn khi đang tra cứu, API trả 404. Nếu VIETMAP trả sai tỉnh hoặc số nhà, API trả kết quả không có điểm. Nút Nhận đơn hoặc các nút kết quả giao tiếp tục xử lý theo trạng thái đơn.
 
 ### 4. Mở code theo thứ tự này
 
 | Ưu tiên | File, hàm và dòng | Logic và lý do | Rủi ro nếu sai | Cách tự kiểm chứng |
 | --- | --- | --- | --- | --- |
-| Cao | [BE/src/services/client/shipperOrderService.js · getShipperDestination:34](../../BE/src/services/client/shipperOrderService.js#L34) | Đọc địa chỉ từ DB, kiểm vai trò ở route và quyền theo trạng thái/chủ đơn ở service. Kiểm lại sau khi tra. | Trả tọa độ cho người vừa mất quyền hoặc dùng địa chỉ do client tự gửi. | Chạy test giả lập hai Shipper. |
-| Cao | [BE/src/services/client/shipperGeocodingService.js · getDeliveryCoordinates:45](../../BE/src/services/client/shipperGeocodingService.js#L45) | Chỉ dùng một kết quả khớp sau khi chuẩn hóa nhẹ, kiểm lại Place và tọa độ. Địa chỉ nhập tự do có thể không ghim được nếu cách viết không đối chiếu được. | Ghim sai số nhà, sai vùng hoặc điểm mơ hồ. | Thử sai tỉnh, sai số, hai kết quả và tọa độ không hợp lệ. |
-| Cao | [FE/my-app/src/hooks/client/useShipperDestination.js · useShipperDestination:4](../../FE/my-app/src/hooks/client/useShipperDestination.js#L4) · [shipperDeliveryDetail.jsx · ShipperDeliveryDetail:96](../../FE/my-app/src/components/admin/shipper/shipperDeliveryDetail.jsx#L96) | Gắn tọa độ với ID và địa chỉ, bỏ phản hồi muộn, giữ kết quả trong trang khi nhận đơn. | Ghim của đơn cũ xuất hiện khi đổi lựa chọn. | Chọn hai đơn liên tiếp rồi nhận một đơn đã có ghim. |
+| Cao | [BE/src/services/client/shipperOrderService.js · getShipperDestination:44](../../BE/src/services/client/shipperOrderService.js#L44) | Đọc địa chỉ từ DB, kiểm vai trò ở route và quyền theo trạng thái/chủ đơn ở service. Kiểm lại sau khi tra. | Trả tọa độ cho người vừa mất quyền hoặc dùng địa chỉ do client tự gửi. | Chạy test giả lập hai Shipper. |
+| Cao | [BE/src/services/client/shipperGeocodingService.js · getDeliveryCoordinates:30](../../BE/src/services/client/shipperGeocodingService.js#L30) | Luồng hiện hành dùng danh sách ứng viên như mốc 3.3 và kiểm miền tọa độ từ Place. | Ghim tọa độ sai hoặc dùng ứng viên đã hết hiệu lực. | Thử hai ứng viên, ứng viên ngoài danh sách và tọa độ không hợp lệ. |
+| Cao | [FE/my-app/src/hooks/client/useShipperDestination.js · useShipperDestination:4](../../FE/my-app/src/hooks/client/useShipperDestination.js#L4) · [shipperDeliveryDetail.jsx · địa chỉ giao:96](../../FE/my-app/src/components/admin/shipper/shipperDeliveryDetail.jsx#L96) | Gắn tọa độ với ID và địa chỉ, bỏ phản hồi muộn, giữ kết quả trong trang khi nhận đơn. | Ghim của đơn cũ xuất hiện khi đổi lựa chọn. | Chọn hai đơn liên tiếp rồi nhận một đơn đã có ghim. |
 
 - Câu hỏi tự review — Nếu có hai kết quả Geocode cùng khớp thì khi nào Place được gọi? Điều gì xảy ra nếu Shipper B nhận đơn trong lúc Shipper A đang đợi tọa độ?
 
@@ -210,7 +215,7 @@ Trạng thái **Đã triển khai, đã kiểm thử giả lập và VIETMAP th�
 ### Kiểm lại với VIETMAP thật · 2026-12-06
 
 - VIETMAP Geocode và Place trả HTTP 200 cho địa chỉ mẫu. Phản hồi Place thực tế có lúc dùng `address` cho phần hành chính, với số nhà nằm trong `hs_num` và tên đường trong `street`. Mã ban đầu loại kết quả hợp lệ vì lấy phố và số nhà từ `address`.
-- **Sửa** [shipperGeocodingService.js · getDeliveryCoordinates:61](../../BE/src/services/client/shipperGeocodingService.js#L61) để ghép `hs_num` và `street` trước khi so khớp. **Sửa** [orderStatusApproval.test.js · fixture Place:124](../../BE/tests/orderStatusApproval.test.js#L124) để giữ một ca hồi quy theo phản hồi thực tế và kiểm vẫn từ chối sai số nhà.
+- Tại mốc này, bản sửa ghép `hs_num` và `street` trước khi so khớp, kèm ca hồi quy từ chối sai số nhà. Luồng gợi ý hiện hành ở mốc 3.3 bên dưới dùng Place để đọc tọa độ của ứng viên đã chọn.
 - Từ ứng dụng, địa chỉ 197 Trần Phú ghim thành công trên Chrome 390×844 trước và sau nhận, cùng địa chỉ và một lượt gọi API tra tọa độ. Chrome 1440×900 ghim được địa chỉ công cộng thứ hai và giữ nút Nhận đơn cho số nhà không tìm thấy. Kiểm trực tiếp dịch vụ cho hai cách ghi địa chỉ cũ/mới của 197 Trần Phú trả cùng tọa độ.
 - Backend 20/20 test liên quan và kiểm cú pháp đạt sau bản sửa. Chạy trình duyệt bằng ứng dụng thật, khóa thật và các đơn mẫu trong schema cô lập. Schema này đã được dọn sau khi thử. Chưa thử địa chỉ khách trên DB đang dùng hoặc thiết bị vật lý. Review độc lập còn chờ.
 
@@ -241,8 +246,8 @@ Trạng thái **Đã triển khai, chờ xác minh ghim trên đơn thật và n
 
 | Ưu tiên | File, hàm và dòng | Logic và lý do | Rủi ro nếu sai | Cách tự kiểm chứng |
 | --- | --- | --- | --- | --- |
-| Cao | [BE/src/services/client/shipperGeocodingService.js · normalizeAddress:6](../../BE/src/services/client/shipperGeocodingService.js#L6) | Bỏ chữ “Số” đi trước số nhà, mã bưu chính đứng riêng cuối địa chỉ đầy đủ và thành phố Hồ Chí Minh bị lặp liền nhau. | Bỏ mất thành phần phân biệt các điểm giao. | Test đổi số nhà, tên đường, hẻm và tỉnh/thành. |
-| Cao | [BE/tests/orderStatusApproval.test.js · ca tra điểm giao:104](../../BE/tests/orderStatusApproval.test.js#L104) | Fixture dùng biến thể định dạng tương tự TS-2 và kiểm kết quả bị từ chối khi khác địa chỉ. | Test qua nhưng chỉ phủ địa chỉ đã chuẩn hóa sẵn. | Chạy test Backend với Geocode và Place giả lập. |
+| Cao | `normalizeAddress` tại mốc 3.1 | Bỏ chữ “Số” đi trước số nhà, mã bưu chính đứng riêng cuối địa chỉ đầy đủ và thành phố Hồ Chí Minh bị lặp liền nhau. Luồng hiện hành dùng bước lọc ứng viên ở mốc 3.3. | Bỏ mất thành phần phân biệt các điểm giao. | Đọc lại quy tắc đối chiếu trong mốc 3.1. |
+| Cao | [BE/tests/orderStatusApproval.test.js · ca gợi ý điểm giao:133](../../BE/tests/orderStatusApproval.test.js#L133) | Fixture hiện hành kiểm danh sách ứng viên, lựa chọn theo đơn và phản hồi Place giả lập. | Chấp nhận một lựa chọn ngoài danh sách. | Chạy test Backend và xem các assertion `candidate`. |
 
 - Câu hỏi tự review — Nếu VIETMAP trả 197/1 trong khi địa chỉ ghi số 197, ghim có được hiện không?
 
@@ -268,7 +273,7 @@ Trạng thái: Đã triển khai và kiểm thử tự động + VIETMAP thật;
 
 ### 1. Điều cần biết trước khi duyệt
 - Kết quả: Chuyển tra cứu ứng viên địa chỉ Shipper từ VIETMAP `search/v4` sang **`autocomplete/v4`** (`display_type="3"`), chỉ fallback `search/v4` khi `autocomplete/v4` rỗng, và nâng giới hạn độ dài `ref_id`/`candidate` lên `1024` ký tự.
-- Chưa đạt / chưa kiểm chứng / rủi ro quan trọng: Tiến trình Backend trên cổng `4317` hiện chạy bằng `node server.js` (PID `15884`, không dùng `nodemon`), nên **cần khởi động lại Backend** trước khi kiểm lại trên trình duyệt. Chưa chạy review độc lập và chưa thao tác lại trực tiếp trên UI trình duyệt sau bản sửa. Địa chỉ vô nghĩa hoàn toàn vẫn có thể được VIETMAP gợi ý gần đúng yếu (UI giữ địa chỉ gốc và nhãn *Vị trí gợi ý*).
+- Chưa đạt / chưa kiểm chứng / rủi ro quan trọng: Tại lần thử mốc 3.3, tiến trình Backend trên cổng `4317` chạy bằng `node server.js` (PID `15884`, không dùng `nodemon`), nên **cần khởi động lại Backend** trước khi kiểm lại trên trình duyệt. Chưa chạy review độc lập và chưa thao tác lại trực tiếp trên UI trình duyệt sau bản sửa. Địa chỉ vô nghĩa hoàn toàn vẫn có thể được VIETMAP gợi ý gần đúng yếu (UI giữ địa chỉ gốc và nhãn *Vị trí gợi ý*).
 - Quyết định còn cần duyệt và tác động ngoài phạm vi: Đã chốt Phương án A (`display_type="3"`). Không đổi API contract, không sửa FE hay DB/migration.
 
 ### 2. Nghiệp vụ trước và sau
@@ -279,17 +284,17 @@ Trạng thái: Đã triển khai và kiểm thử tự động + VIETMAP thật;
 | `ref_id` dài (`vm:ADDRESS:...`) | Cắt/từ chối quá `512` ký tự | Chấp nhận đến `1024` ký tự đồng bộ giữa service và validator | AC-3.3-01, AC-3.3-02 |
 
 ### 3. Luồng xử lý
-- Luồng chính: `GET /api/shipper/orders/:id/destination` → kiểm phiên/quyền/trạng thái đơn → [`searchCandidates`](../../BE/src/services/client/shipperGeocodingService.js#L45) gọi `autocomplete/v4` (`display_type="3"`) → (chỉ khi rỗng mới gọi `search/v4`) → [`extractCandidates`](../../BE/src/services/client/shipperGeocodingService.js#L30) lấy tối đa 3 ứng viên (`ref_id` ≤ 1024) → gọi `place/v4` lấy `lat/lng` → kiểm lại quyền đơn → trả `{ destination, candidates, selectedCandidate }`.
+- Luồng chính: `GET /api/shipper/orders/:id/destination` → kiểm phiên/quyền/trạng thái đơn → [`searchCandidates`](../../BE/src/services/client/shipperGeocodingService.js#L22) gọi `autocomplete/v4` (`display_type="3"`) → (chỉ khi rỗng mới gọi `search/v4`) → [`extractCandidates`](../../BE/src/services/client/shipperGeocodingService.js#L7) lấy tối đa 3 ứng viên (`ref_id` ≤ 1024) → gọi `place/v4` lấy `lat/lng` → kiểm lại quyền đơn → trả `{ destination, candidates, selectedCandidate }`.
 - Ví dụ thành công: `AEON Tân An, Long An, Tây Ninh` → `autocomplete/v4` trả 2 ứng viên hợp lệ → `place/v4` trả `(10.550668, 106.397535)`; đổi sang ứng viên 2 trả `(10.550457, 106.397503)`.
 - Ví dụ lỗi: `autocomplete/v4` trả `423`/timeout/JSON không phải mảng → dừng ngay với `429`/`504`/`502` (0 gọi `search/v4`); `?candidate=` dài `1025` ký tự → `400`; `candidate` không thuộc 3 ứng viên → `409 MAP_CANDIDATE_UNAVAILABLE`.
 
 ### 4. Mở code theo thứ tự này
 | Ưu tiên | File:hàm:dòng | Logic và lý do | Rủi ro nếu sai | Cách tự kiểm chứng |
 | --- | --- | --- | --- | --- |
-| Cao | [`BE/src/services/client/shipperGeocodingService.js` · `searchCandidates`:45–51](../../BE/src/services/client/shipperGeocodingService.js#L45-L51) | Gọi `autocomplete/v4` trước, chỉ fallback `search/v4` khi mảng kết quả sau lọc rỗng. | Gọi thừa gấp đôi hạn mức VIETMAP hoặc nuốt lỗi dịch vụ. | Xem test ca rỗng vs ca `423`/`504`/`502` trong `orderStatusApproval.test.js`. |
-| Cao | [`BE/src/services/client/shipperGeocodingService.js` · `extractCandidates`:30–43](../../BE/src/services/client/shipperGeocodingService.js#L30-L43) | Lọc ứng viên hợp lệ và nâng trần `MAX_CANDIDATE_ID_LENGTH = 1024`. | Loại nhầm `vm:ADDRESS:...` dài của địa điểm hợp lệ. | Thử `ref_id` 600 ký tự và 1025 ký tự trong test. |
-| Vừa | [`BE/src/validators/shipperOrderValidators.js` · `destinationRules`:9–12](../../BE/src/validators/shipperOrderValidators.js#L9-L12) | Đồng bộ `max: 1024` cho query `candidate`. | Shipper bấm đổi gợi ý dài >512 ký tự bị chặn `400`. | Gửi `?candidate=` dài 600 vs 1025 ký tự. |
-| Vừa | [`BE/tests/orderStatusApproval.test.js` · ca gợi ý điểm giao:104–232](../../BE/tests/orderStatusApproval.test.js#L104-L232) | Khóa hồi quy `autocomplete/v4`, fallback khi rỗng, không fallback khi lỗi, và `ref_id` dài. | Mock sai endpoint khiến lỗi cũ tái diễn. | Chạy `node --test tests/orderStatusApproval.test.js` trong `BE`. |
+| Cao | [`BE/src/services/client/shipperGeocodingService.js` · `searchCandidates`:22](../../BE/src/services/client/shipperGeocodingService.js#L22) | Gọi `autocomplete/v4` trước, chỉ fallback `search/v4` khi mảng kết quả sau lọc rỗng. | Gọi thừa gấp đôi hạn mức VIETMAP hoặc nuốt lỗi dịch vụ. | Xem test ca rỗng vs ca `423`/`504`/`502` trong `orderStatusApproval.test.js`. |
+| Cao | [`BE/src/services/client/shipperGeocodingService.js` · `extractCandidates`:7](../../BE/src/services/client/shipperGeocodingService.js#L7) | Lọc ứng viên hợp lệ và nâng trần `MAX_CANDIDATE_ID_LENGTH = 1024`. | Loại nhầm `vm:ADDRESS:...` dài của địa điểm hợp lệ. | Thử `ref_id` 600 ký tự và 1025 ký tự trong test. |
+| Vừa | [`BE/src/validators/shipperOrderValidators.js` · `destinationRules`:10](../../BE/src/validators/shipperOrderValidators.js#L10) | Đồng bộ `max: 1024` cho query `candidate`. | Shipper bấm đổi gợi ý dài >512 ký tự bị chặn `400`. | Gửi `?candidate=` dài 600 vs 1025 ký tự. |
+| Vừa | [`BE/tests/orderStatusApproval.test.js` · ca gợi ý điểm giao:133](../../BE/tests/orderStatusApproval.test.js#L133) | Khóa hồi quy `autocomplete/v4`, fallback khi rỗng, không fallback khi lỗi, và `ref_id` dài. | Mock sai endpoint khiến lỗi cũ tái diễn. | Chạy `node --test tests/orderStatusApproval.test.js` trong `BE`. |
 
 - Câu hỏi tự review: Nếu `autocomplete/v4` trả `[null]` (mảng không có phần tử hợp lệ nào) thì `searchCandidates` có fallback sang `search/v4` không? Khi `autocomplete/v4` trả `423` thì có bao nhiêu request đi tới VIETMAP?
 
@@ -307,5 +312,5 @@ Trạng thái: Đã triển khai và kiểm thử tự động + VIETMAP thật;
 | AC-3.3-04 | Đạt phần tự động; chưa kiểm trình duyệt sau restart BE | BE `npm test`: **217/217 pass**; FE `npm test`: **34/34 pass**; FE `npm run lint` & `npm run build` đạt; `node --check` & `git diff --check` đạt. |
 
 - Lệnh đã chạy: `node --check` (2 file BE), `cd BE; npm test` (217/217 pass), `cd FE/my-app; npm test` (34/34 pass), `npm run lint` (0 lỗi), `npm run build` (thành công), `git diff --check` (sạch), chạy trực tiếp `getDeliveryCoordinates` với khóa VIETMAP thật.
-- Kiểm tra thủ công cần làm: Khởi động lại Backend cổng `4317` → mở giao diện Shipper trên trình duyệt → chọn đơn `AEON Tân An, Long An, Tây Ninh` → kiểm tra vị trí gợi ý là *Aeon Tân An Tuyến Tránh Quốc Lộ 1 Khu Phố Bình Cư 3*, ghim bản đồ tại TP. Tân An, đổi sang *Galaxy Cinema Æon Tân An*, và thử thao tác nhận/hoàn tất giao hàng.
-- Điểm dừng: Chờ người dùng khởi động lại BE cổng `4317`, kiểm lại giao diện thực tế và quyết định nghiệm thu hoặc yêu cầu `/code-review` độc lập.
+- Kịch bản kiểm tra thủ công ghi nhận tại mốc 3.3: Khởi động lại Backend thử nghiệm cổng `4317` → mở giao diện Shipper trên trình duyệt → chọn đơn `AEON Tân An, Long An, Tây Ninh` → kiểm tra vị trí gợi ý là *Aeon Tân An Tuyến Tránh Quốc Lộ 1 Khu Phố Bình Cư 3*, ghim bản đồ tại TP. Tân An, đổi sang *Galaxy Cinema Æon Tân An*, và thử thao tác nhận/hoàn tất giao hàng.
+- Điểm dừng của mốc 3.3 là chờ kiểm lại giao diện và quyết định nghiệm thu hoặc yêu cầu review độc lập.
