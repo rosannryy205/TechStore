@@ -6,7 +6,7 @@ Ngày tạo 2026-12-03 · Mốc 1A và 1B · Worktree `UI_Shipper` · Baseline `
 
 ## Đọc theo mã hiện hành
 
-- Shipper đăng nhập tại `/admin/login` qua `useInternalLogin` và mở `/shipper`. Nếu đăng nhập nhận 2xx sai định dạng, hook đọc lại `/me` để đồng bộ cookie và vẫn báo lỗi form. API đọc và hủy đơn của khách yêu cầu vai trò Customer. [Route Shipper](../../FE/my-app/src/App.jsx#L145) · [Đăng nhập nội bộ](../../FE/my-app/src/hooks/admin/useInternalLogin.js#L11) · [API đơn khách](../../BE/src/routes/client/orderRoutes.js#L17)
+- Shipper đăng nhập tại `/admin/login` qua `useInternalLogin` và mở `/shipper`. Nếu đăng nhập nhận phản hồi `2xx` sai định dạng, hook đọc lại `/me` rồi ghi nhận lỗi. Nếu `/me` khôi phục được phiên Shipper, trang chuyển đến `/shipper` trước khi hiện thông báo. Nếu vẫn ở form, người dùng thấy lỗi. API đọc và hủy đơn của khách yêu cầu vai trò Customer. [Route Shipper](../../FE/my-app/src/App.jsx#L145) · [Hook đăng nhập nội bộ](../../FE/my-app/src/hooks/admin/useInternalLogin.js#L11) · [Chuyển hướng theo vai trò](../../FE/my-app/src/pages/admin/internalLogin.jsx#L10) · [API đơn khách](../../BE/src/routes/client/orderRoutes.js#L17)
 - Bản xem thử chỉ mount ở development và tính tuyến qua Vietmap. Phần dùng ORS và các kết quả kiểm thử ở mốc 1 ghi lại bản triển khai cũ. Luồng địa chỉ hiện hành ưu tiên Autocomplete, dùng Search khi không còn ứng viên hợp lệ và dùng Place lấy tọa độ của ứng viên được chọn. [Route xem thử](../../BE/src/app.js#L69) · [Guide GPS](2026-12-10-giao-hang-gps-change-log.md) · [Mã tra địa chỉ](../../BE/src/services/client/shipperGeocodingService.js#L22)
 
 ## Hai nút kết quả giao và Đăng xuất

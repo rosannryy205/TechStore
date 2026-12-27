@@ -20,7 +20,7 @@ Trạng thái: Đã triển khai M1, chờ người dùng nghiệm thu. Review �
 
 ## 3. Luồng xử lý
 
-- Sau PR #31, form khách dùng [clientAuthService](../../FE/my-app/src/services/api/client/authService.js#L3). Lỗi 401 khi gửi form không phát sự kiện mất phiên. Login khách và nội bộ đọc lại `/me` khi nhận 2xx sai định dạng để đồng bộ cookie có thể đã đổi, rồi vẫn báo lỗi form. [Đồng bộ API · M4](2026-12-26-dong-bo-api-change-log.md#mốc-4--http-client-và-phiên)
+- Sau PR #31, form khách dùng [clientAuthService](../../FE/my-app/src/services/api/client/authService.js#L3). Lỗi 401 khi gửi form không phát sự kiện mất phiên. Cả hai cổng đọc lại `/me` khi nhận phản hồi `2xx` sai định dạng rồi ghi nhận lỗi. Form khách hiện lỗi trong modal. Ở cổng nội bộ, nếu `/me` khôi phục được phiên Admin, Staff hoặc Shipper, trang chuyển hướng theo vai trò trước khi hiện thông báo. Nếu vẫn ở form nội bộ, người dùng thấy lỗi. [Form khách](../../FE/my-app/src/auth/login.jsx#L48) · [Chuyển hướng nội bộ](../../FE/my-app/src/pages/admin/internalLogin.jsx#L10) · [Đồng bộ API · M4](2026-12-26-dong-bo-api-change-log.md#mốc-4--http-client-và-phiên)
 
 - Form nội bộ → `useInternalLogin` → `adminAuthService.login` → `POST /api/admin/auth/login` → kiểm mật khẩu, trạng thái, vai trò → đặt cookie → `/api/auth/me` → điều hướng. Cổng Customer dùng bộ vai trò Customer tại server.
 - Ví dụ thành công. Shipper hoạt động đăng nhập nội bộ, nhận một cookie HTTP-only và vào `/shipper`. Admin đăng nhập rồi mở trang chủ thì thấy nút đăng nhập của khách. Nếu đăng nhập Customer tại đó, phiên Customer thay phiên nội bộ trong trình duyệt.
