@@ -45,7 +45,11 @@
 ### 1.5. Sau mỗi mốc
 
 - Kiểm toàn bộ diff (staged/unstaged, file mới/xóa) so với baseline và phạm vi; chạy kiểm tra phù hợp; cập nhật Code Review Guide theo Mục 4.2.
-- Chat bàn giao ngắn: đã làm gì, rủi ro/điều chưa đạt, điểm mở code, cách tự kiểm chứng và quyết định tiếp theo. Không lặp toàn bộ báo cáo.
+- Chat bàn giao ngắn: đã làm gì, rủi ro/điều chưa đạt, điểm mở code, cách tự kiểm chứng và quyết định tiếp theo. Chủ động hướng dẫn đọc các khối logic quan trọng theo Trace–Explain–Verify tại Mục 4.2 và 5.2. Không lặp toàn bộ báo cáo.
+- Áp dụng theo phân loại task tại Mục 1.2:
+  - Task nhỏ không đổi logic: bàn giao thông thường.
+  - Task nhỏ có thay đổi logic: Trace và Explain ngắn gọn.
+  - Tính năng mới, thay đổi nghiệp vụ đáng kể, refactor hoặc rủi ro cao: thực hiện đầy đủ Trace–Explain–Verify tại điểm dừng duyệt đã thống nhất.
 - **Dừng tại mốc cần duyệt.** Agent báo đã triển khai/kiểm tra, không tự xác nhận nghiệm thu hoặc đi tiếp khi chưa được phép.
 
 ### 1.6. Vai trò Agent
@@ -175,6 +179,17 @@ Ví dụ khi sửa lỗi giỏ hàng, tìm năng lực chẩn đoán trước, x
 - Đặt tên theo nghiệp vụ. Giữ kiểm tra quyền, validation, xử lý dữ liệu và side effect đúng tầng. Giữ đủ kiểm tra bảo mật, xử lý lỗi và edge case.
 - Tránh biểu thức lồng ghép khó đọc, magic number nghiệp vụ và helper thừa. Đặt tên cho điều kiện phức tạp khi giúp đọc code. Comment ngắn về invariant cần giữ theo Mục 3.7.
 
+### 3.9. Thiết kế RESTful API và đồng bộ FE–BE
+
+Áp dụng khi thêm, sửa hoặc review endpoint hay tích hợp API. Trước khi code, đối chiếu route đang mount, validator, controller, service, model và mọi nơi gọi. Ghi hợp đồng gồm method, path, params, query, body hoặc multipart, quyền truy cập, response thành công và lỗi. Thay đổi hợp đồng cũ phải qua quy trình duyệt tại Mục 1.2–1.4.
+
+| Quy tắc | Yêu cầu |
+| --- | --- |
+| Tài nguyên và method | Endpoint mới ưu tiên danh từ số nhiều và `kebab-case`, ví dụ `GET /api/products/:id` và `POST /api/reviews/:id/replies`. Dùng `GET` để đọc, `POST` để tạo hoặc thực hiện thao tác có side effect, `PUT` để thay thế, `PATCH` để cập nhật một phần, `DELETE` để xóa. Nếu thao tác nghiệp vụ cần ngoại lệ, ghi rõ lý do và hành vi khi thử lại. Giữ endpoint và alias cũ khi chưa duyệt thay đổi. |
+| Đầu vào và quyền | Kiểm tra kiểu, miền giá trị và độ dài của params, query và body ở BE. Khai báo mặc định, giới hạn và thứ tự ổn định cho API danh sách có phân trang. Đặt xác thực và phân quyền trước nghiệp vụ, kiểm tra quyền với bản ghi và chỉ nhận upload sau khi xác minh quyền sử dụng endpoint. FE kiểm đầu vào để hỗ trợ người dùng, BE là nơi quyết định. |
+| HTTP và JSON | Thành công dùng `200` khi trả kết quả, `201` khi tạo hoặc `204` với body rỗng. Dùng `400` cho đầu vào không hợp lệ theo contract, `401` cho thiếu hoặc hết phiên, `403` cho thiếu quyền, `404` khi không có tài nguyên, `409` khi xung đột và `429` khi vượt giới hạn. Giữ dạng `success`/`data`/`message` và mã lỗi nghiệp vụ theo module. API danh sách trả mảng rỗng khi không có kết quả. Lỗi máy chủ qua error handler tại Mục 3.7. |
+| Tích hợp FE | Gọi qua service và `httpClient.js` tại Mục 3.6, dùng đúng trạng thái HTTP và cấu trúc payload. Xử lý lỗi, phản hồi cũ và request bị hủy. Endpoint chưa được mount phải được ghi nhận là thiếu. Chỉ dùng dữ liệu demo khi chế độ demo được xác định rõ và không báo đã lưu vào server khi thao tác chỉ ghi cục bộ. Với thao tác ghi, xác định khi nào an toàn để thử lại. |
+| Kiểm chứng | Với API thay đổi, chạy request hợp lệ và các lỗi áp dụng cho contract, gồm validation, phiên/quyền, không tìm thấy, xung đột hoặc lỗi máy chủ. Kiểm response thực, trạng thái dữ liệu và hồi quy của bên gọi FE. Ghi môi trường, lệnh, kết quả và phần chưa kiểm trong Code Review Guide. |
 ## 4. Tài liệu task — quy tắc vận hành
 
 ### 4.1. Thư mục và tên file
@@ -206,7 +221,11 @@ Plan phải dễ đọc theo nghiệp vụ trước, kỹ thuật sau; tránh m�
 
 **3. Code Review Guide (thay thế báo cáo giải thích từng dòng):** sau mỗi mốc có thay đổi code, tạo/cập nhật file tại `docs/code-changes/` theo tên `*-change-log.md` hiện có. Báo cáo là bản đồ để người dùng mở source và tự kiểm chứng, không thay thế Git diff, test hoặc code review độc lập.
 
-- Viết tiếng Việt theo **nghiệp vụ và khối logic**. Nêu lý do, điều kiện, kết quả và giải thích ngắn thuật ngữ khó. Chỉ đi vào chi tiết khi ảnh hưởng hành vi, bảo mật, dữ liệu hoặc lỗi cụ thể, hoặc khi người dùng hỏi. Tránh chép cả hàm, file hoặc diff.
+- Viết tiếng Việt theo **nghiệp vụ và khối logic**, áp dụng Trace–Explain–Verify theo Mục 1.5:
+  - **TRACE:** Theo dấu luồng thực thi dựa trên source thực tế, xác định điểm bắt đầu, thứ tự gọi hàm, input/output, điều kiện rẽ nhánh và thay đổi dữ liệu tại các khối quan trọng. Phân biệt luồng suy ra từ source với hành vi đã kiểm chứng khi chạy.
+  - **EXPLAIN:** Giải thích khối code làm gì, hoạt động như thế nào, tại sao cần, tại sao đặt ở tầng đó, hậu quả nếu bỏ hoặc thay đổi và giới hạn nếu có. Giải thích thuật ngữ, cú pháp hoặc hàm không hiển nhiên.
+  - **VERIFY:** Chuẩn bị 1–2 tình huống dự đoán kết quả, giải thích logic hoặc tự kiểm chứng source. Chưa cung cấp lời giải trước khi người dùng thử.
+- Chỉ tập trung vào logic thay đổi và phần phụ thuộc cần thiết để hiểu luồng xử lý. Không diễn giải từng dòng, chép cả file hoặc lặp lại nội dung plan.
 - Mục tiêu đọc trong 5–10 phút, **khoảng 100 dòng trở xuống mỗi mốc**, tối đa 5 khối ưu tiên. Nếu vượt, chia nhóm/mốc trong cùng file. Vẫn kiểm toàn bộ diff, ghi đủ file kể cả test, AC và rủi ro cụ thể.
 
 **Mẫu Code Review Guide bắt buộc (điền dữ liệu thực tế, bỏ hướng dẫn trong ngoặc):**
@@ -227,15 +246,15 @@ Trạng thái: Đã triển khai / Đang triển khai / Bị chặn; Chờ ngư�
 | ... | ... | ... | AC-01 |
 
 ## 3. Luồng xử lý
-- Luồng chính: [thao tác → file/hàm → dữ liệu → kết quả]
+- TRACE: [điểm bắt đầu → file/hàm:dòng → input → điều kiện xử lý → output → trạng thái dữ liệu/UI]
 - Ví dụ thành công: [input cụ thể → điều kiện → output]
 - Ví dụ lỗi: [input/điều kiện sai → lỗi → trạng thái dữ liệu/UI còn lại]
 
 ## 4. Mở code theo thứ tự này
-| Ưu tiên | File:hàm:dòng | Logic và lý do | Rủi ro nếu sai | Cách tự kiểm chứng |
+| Ưu tiên | File:hàm:dòng | Cách hoạt động và lý do | Rủi ro nếu sai | Cách tự kiểm chứng |
 | --- | --- | --- | --- | --- |
 | Cao | ... | ... | ... | ... |
-- Câu hỏi tự review: [1–3 câu hỏi dự đoán hành vi/edge case; chưa đưa lời giải]
+- VERIFY (nếu áp dụng): [1–2 tình huống tự kiểm chứng; chưa đưa lời giải. Ghi ngắn trạng thái sau tương tác: đã kiểm chứng / chưa kiểm chứng / bỏ qua theo yêu cầu].
 
 ## 5. Phạm vi thay đổi
 - [File thêm/sửa/xóa, mục đích; nhóm các file ít rủi ro nếu phù hợp]
@@ -290,7 +309,10 @@ Khi tạo báo cáo:
 - [ ] Tôi đã xem diff/khối logic quan trọng và tự kiểm chứng các AC/rủi ro cần thiết bằng source, test hoặc thao tác thực tế.
 - [ ] Tôi biết phần chưa đạt, chưa kiểm chứng và findings chưa xử lý; tôi quyết định chấp nhận, yêu cầu sửa hoặc từ chối mốc này.
 
-Agent hỗ trợ câu hỏi tự review và hướng dẫn kiểm chứng; giải thích sâu khi được yêu cầu. Không tự tích ô hoặc bắt người dùng trả lời từng câu nếu đã xác nhận nghiệm thu rõ ràng.
+- Khi task yêu cầu đầy đủ Trace–Explain–Verify, Agent phải hướng dẫn người dùng mở và đọc khối logic quan trọng trong source, sau đó đưa ra 1–2 tình huống kiểm chứng trong chat.
+- Agent chờ người dùng dự đoán kết quả, giải thích bằng lời của mình hoặc cung cấp bằng chứng tự kiểm tra. Nhận xét phần đúng, chỉ ra phần chưa hiểu và giải thích lại bằng ví dụ cụ thể khi cần.
+- Không xem việc code chạy đúng, test pass hoặc người dùng đã đọc báo cáo là bằng chứng hiểu code. Không tự đánh dấu checklist hoặc tự nghiệm thu.
+- Người dùng có thể yêu cầu bỏ qua Verify để tiếp tục. Agent ghi rõ chưa kiểm chứng mức độ hiểu code. Không hỏi lại nội dung người dùng đã chứng minh là hiểu và không thay thế quyền quyết định nghiệm thu.
 
 ## 6. File tham chiếu để khảo sát (không thay thế việc đọc code hiện tại)
 

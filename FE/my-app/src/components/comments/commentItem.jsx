@@ -1,4 +1,4 @@
-﻿import { useState } from "react";
+﻿import { useRef, useState } from "react";
 import {
   HeartIcon,
   ChatBubbleOvalLeftIcon,
@@ -7,6 +7,8 @@ import {
 import { CheckBadgeIcon } from "@heroicons/react/24/solid";
 import { resolveProductImageUrl } from "@/utils/imageHelper";
 import StarRating from "./starRating";
+
+const REVIEW_STATUS_LABELS = { approved: "Đã duyệt", rejected: "Đã từ chối" };
 
 // Hàm format thời gian tương đối.
 function formatRelativeTime(dateStr) {
@@ -46,6 +48,8 @@ export default function CommentItem({
   const [isExpanded, setIsExpanded] = useState(false);
   const [isReplying, setIsReplying] = useState(false);
   const [replyText, setReplyText] = useState("");
+  const replyPending = useRef(false);
+  const [isSendingReply, setIsSendingReply] = useState(false);
   const [isLiking, setIsLiking] = useState(false);
 
   const MAX_LENGTH = 200;
@@ -56,6 +60,7 @@ export default function CommentItem({
 
   const likeCount = comment?.likeCount || 0;
   const isPending = !!comment?.isPending;
+  const adminStatus = isAdmin && REVIEW_STATUS_LABELS[comment?.status];
   const media = comment?.media || [];
 
   const handleLike = () => {
@@ -65,18 +70,27 @@ export default function CommentItem({
     setTimeout(() => setIsLiking(false), 300);
   };
 
-  const handleReplySubmit = (e) => {
+  const handleReplySubmit = async (e) => {
     e.preventDefault();
-    if (!replyText.trim()) return;
-    onReply?.(comment, replyText.trim());
-    setReplyText("");
-    setIsReplying(false);
+    const content = replyText.trim();
+    if (!content || replyPending.current) return;
+    replyPending.current = true;
+    setIsSendingReply(true);
+    try {
+      if (await onReply?.(comment, content)) {
+        setReplyText("");
+        setIsReplying(false);
+      }
+    } finally {
+      replyPending.current = false;
+      setIsSendingReply(false);
+    }
   };
 
   return (
     <article
       className={[
-        "w-full rounded-[18px] border bg-white p-5 sm:p-6",
+        "w-full rounded-[18px] border bg-white p-5 wrap-anywhere sm:p-6",
         isPending ? "border-[#e0e0e0] opacity-60" : "border-[#e0e0e0]",
       ].join(" ")}
       aria-label={isPending ? "Đánh giá đang chờ duyệt" : "Đánh giá"}
@@ -120,6 +134,11 @@ export default function CommentItem({
                 Chờ admin duyệt
               </span>
             )}
+            {adminStatus && (
+              <span className="inline-flex items-center rounded-full bg-[#f5f5f7] px-2 py-0.5 text-[11px] font-semibold text-[#59595e]">
+                {adminStatus}
+              </span>
+            )}
           </div>
 
           <div className="mt-1 flex flex-wrap items-center gap-2">
@@ -145,7 +164,7 @@ export default function CommentItem({
           <button
             type="button"
             onClick={() => setIsExpanded(!isExpanded)}
-            className="mt-2 text-[14px] font-semibold text-[#0066cc] hover:text-[#0071e3] transition-colors cursor-pointer bg-transparent border-none p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:ring-offset-2 rounded"
+            className="mt-2 min-h-11 rounded border-none bg-transparent p-0 text-[14px] font-semibold text-[#0066cc] transition-colors hover:text-[#0071e3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:ring-offset-2 cursor-pointer"
             aria-expanded={isExpanded}
           >
             {isExpanded ? "Thu gọn" : "Xem thêm"}
@@ -193,33 +212,36 @@ export default function CommentItem({
       {/* Actions */}
       <div className="mt-4 flex items-center gap-4 pl-0 sm:pl-16">
         {/* Like */}
-        <button
-          type="button"
-          onClick={handleLike}
-          disabled={isLiking}
-          aria-label="Thích bình luận"
-          className={[
-            "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium transition-all",
-            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:ring-offset-2",
-            "bg-[#f5f5f7] text-[#7a7a7a] hover:bg-[#e8e8ed] hover:text-[#1d1d1f]",
-            isLiking
-              ? "opacity-70 cursor-wait"
-              : "cursor-pointer active:scale-95",
-          ].join(" ")}
-        >
-          <HeartIcon className="h-4 w-4" aria-hidden="true" />
-          <span>{likeCount}</span>
-        </button>
+        {onLike && (
+          <button
+            type="button"
+            onClick={handleLike}
+            disabled={isLiking}
+            aria-label="Thích bình luận"
+            className={[
+              "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium transition-all",
+              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:ring-offset-2",
+              "bg-[#f5f5f7] text-[#7a7a7a] hover:bg-[#e8e8ed] hover:text-[#1d1d1f]",
+              isLiking
+                ? "opacity-70 cursor-wait"
+                : "cursor-pointer active:scale-95",
+            ].join(" ")}
+          >
+            <HeartIcon className="h-4 w-4" aria-hidden="true" />
+            <span>{likeCount}</span>
+          </button>
+        )}
 
         {/* Reply - chỉ admin */}
         {isAdmin && (
           <button
             type="button"
             onClick={() => setIsReplying(!isReplying)}
+            disabled={isSendingReply}
             aria-label="Trả lời bình luận"
             aria-expanded={isReplying}
             className={[
-              "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium transition-all",
+              "inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium transition-all disabled:opacity-60",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:ring-offset-2",
               isReplying
                 ? "bg-[#e8f0fe] text-[#0066cc]"
@@ -240,22 +262,24 @@ export default function CommentItem({
             <input
               type="text"
               value={replyText}
+              disabled={isSendingReply}
               onChange={(e) => setReplyText(e.target.value)}
               placeholder="Viết phản hồi..."
               aria-label="Nội dung phản hồi"
-              className="flex-1 min-w-0 rounded-[11px] border border-[#e0e0e0] bg-white px-4 py-2.5 text-[14px] text-[#1d1d1f] placeholder:text-[#7a7a7a] focus:border-[#0066cc] focus:outline-none focus:ring-2 focus:ring-[#0071e3]/20 transition-all"
+              className="min-h-11 flex-1 min-w-0 rounded-[11px] border border-[#e0e0e0] bg-white px-4 py-2.5 text-[14px] text-[#1d1d1f] placeholder:text-[#7a7a7a] focus:border-[#0066cc] focus:outline-none focus:ring-2 focus:ring-[#0071e3]/20 transition-all"
               style={{
                 fontFamily: "SF Pro Text, system-ui, -apple-system, sans-serif",
               }}
             />
             <button
               type="submit"
-              className="inline-flex items-center justify-center rounded-full bg-[#0066cc] text-white text-[14px] font-normal px-4 py-2 hover:bg-[#0071e3] active:scale-95 transition-all cursor-pointer border-none outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:ring-offset-2"
+              disabled={isSendingReply || !replyText.trim()}
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full bg-[#0066cc] text-white text-[14px] font-normal px-4 py-2 hover:bg-[#0071e3] active:scale-95 transition-all cursor-pointer border-none outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:ring-offset-2 disabled:opacity-60"
               style={{
                 fontFamily: "SF Pro Text, system-ui, -apple-system, sans-serif",
               }}
             >
-              Gửi
+              {isSendingReply ? "Đang gửi…" : "Gửi"}
             </button>
           </div>
         </form>
@@ -266,7 +290,7 @@ export default function CommentItem({
         <div className="mt-4 pl-0 sm:pl-16 space-y-3">
           {comment.replies.map((rep) => (
             <div key={rep.id} className="rounded-[11px] bg-[#f5f5f7] px-4 py-3">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="text-[14px] font-semibold text-[#1d1d1f]">
                   {rep?.user?.name || "Admin"}
                 </span>

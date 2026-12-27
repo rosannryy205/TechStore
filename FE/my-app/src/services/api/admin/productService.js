@@ -1,8 +1,8 @@
 import { httpRequest } from "@/services/api/httpClient";
 
 export const adminProductService = {
-  getProducts: async () => {
-    const res = await httpRequest("/api/admin/products");
+  getProducts: async ({ signal } = {}) => {
+    const res = await httpRequest("/api/admin/products", { signal });
     return res?.data ?? [];
   },
 

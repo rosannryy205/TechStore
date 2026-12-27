@@ -5,6 +5,9 @@ import { brandService } from "@/services/api/admin/brandService";
 import { adminProductService } from "@/services/api/admin/productService";
 import { generateVariantMatrix } from "@/utils/cartesianGenerator";
 
+const MAX_PRODUCT_IMAGES = 10;
+const PRODUCT_IMAGE_SIZE_LIMIT = 5 * 1024 * 1024;
+
 export function useAddProduct() {
   const navigate = useNavigate();
 
@@ -170,6 +173,15 @@ export function useAddProduct() {
 
   const handleImageChange = (e) => {
     const files = Array.from(e.target.files);
+    e.target.value = "";
+    if (files.some((file) => file.size >= PRODUCT_IMAGE_SIZE_LIMIT)) {
+      showNotification("Mỗi ảnh phải nhỏ hơn 5 MiB.", "error");
+      return;
+    }
+    if (images.length + files.length > MAX_PRODUCT_IMAGES) {
+      showNotification("Chỉ được chọn tối đa 10 ảnh sản phẩm.", "error");
+      return;
+    }
     const newImages = files.map((f) => ({
       url: URL.createObjectURL(f),
       file: f,

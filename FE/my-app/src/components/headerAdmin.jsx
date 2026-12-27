@@ -71,7 +71,7 @@ const NAV_ITEMS = [
     label: "Tương tác & Hỗ trợ",
     icon: "chat",
     children: [
-      { label: "Quản lý bình luận", href: "/admin/comments" },
+      { label: "Đánh giá sản phẩm", href: "/admin/comments" },
       { label: "Thông báo hệ thống", href: "/admin/notifications" },
       { label: "Email phản hồi", href: "/admin/emails" },
     ],

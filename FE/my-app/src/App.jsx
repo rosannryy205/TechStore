@@ -24,6 +24,7 @@ import BrandManagement from "./pages/admin/brands/brandManagement";
 import AttributeManagement from "./pages/admin/attribute/attributeManagement";
 import OrderManagement from "./pages/admin/orders/orderManagement";
 import BannerManagement from "./pages/admin/banners/bannerManagement";
+import ReviewManagement from "./pages/admin/reviews/reviewManagement";
 import { canAccessAdminPath, getAdminLanding } from "./utils/adminTaskAccess";
 import NotFound from "./pages/client/404";
 
@@ -123,6 +124,11 @@ function App() {
               <Route path="products/brands" element={<BrandManagement />} />
               <Route path="products/attributes" element={<AttributeManagement />} />
               <Route path="orders" element={<OrderManagement />} />
+              <Route path="comments" element={(
+                <RequireRole role="admin">
+                  <ReviewManagement />
+                </RequireRole>
+              )} />
               <Route path="customers/roles" element={(
                 <RequireRole role="admin">
                   <Suspense fallback={<Loading text="Đang mở quyền giao hàng…" />}>

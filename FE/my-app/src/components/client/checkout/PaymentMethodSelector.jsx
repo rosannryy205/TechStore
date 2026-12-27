@@ -7,11 +7,6 @@ export default function PaymentMethodSelector({ paymentMethod, onSelectMethod })
       title: "Cash on Delivery (COD)",
       desc: "Pay in cash when your order is delivered to your address.",
     },
-    {
-      id: "bank",
-      title: "Bank Transfer",
-      desc: "Transfer directly to our bank account. Details provided on completion.",
-    },
   ];
 
   return (
