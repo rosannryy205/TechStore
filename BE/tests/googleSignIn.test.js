@@ -129,6 +129,26 @@ test("concurrent Google requests create one customer and a session accepted by /
   assert.match(logout.headers.get("set-cookie"), /^auth_token=;/);
 });
 
+test("Google sign-in renews a revoked session at the current version", async (t) => {
+  const sub = "revoked-session-sub";
+  mockGoogle(t, { ...claims, sub, email: "revoked-session@example.test" });
+  const initial = await login();
+  assert.equal(initial.status, 200);
+  const oldCookie = initial.headers.get("set-cookie").split(";")[0];
+  await User.increment("session_version", { where: { google_sub: sub } });
+
+  const rejected = await request("/api/auth/me", { cookie: oldCookie });
+  assert.equal(rejected.status, 401);
+  assert.equal((await rejected.json()).code, "SESSION_REVOKED");
+
+  const renewed = await login();
+  assert.equal(renewed.status, 200);
+  const cookie = renewed.headers.get("set-cookie").split(";")[0];
+  const me = await request("/api/auth/me", { cookie });
+  assert.equal(me.status, 200);
+  assert.equal((await me.json()).data.user.email, "revoked-session@example.test");
+});
+
 test("Google subject keeps its storefront profile when the Google email changes", async (t) => {
   const original = await User.findOne({ where: { google_sub: claims.sub } });
   mockGoogle(t, { ...claims, email: "updated@example.test" });

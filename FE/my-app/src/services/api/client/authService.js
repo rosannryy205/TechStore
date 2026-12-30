@@ -1,4 +1,4 @@
-import { httpRequest } from "../httpClient";
+import { httpRequest, InvalidApiResponseError } from "@/services/api/httpClient";
 
 export const loginWithGoogle = (credential, signal) => httpRequest("/api/auth/google", {
   method: "POST",
@@ -6,7 +6,6 @@ export const loginWithGoogle = (credential, signal) => httpRequest("/api/auth/go
   notifySessionRejection: false,
   signal,
 });
-import { httpRequest, InvalidApiResponseError } from "@/services/api/httpClient";
 
 async function submitAuth(endpoint, body) {
   const payload = await httpRequest(endpoint, {

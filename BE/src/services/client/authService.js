@@ -10,7 +10,6 @@ const { toPrivateUser, USER_PRIVATE_FIELDS } = require("../../utils/userSerializ
 
 const googleClient = new OAuth2Client();
 
-const buildJwt = ({ userId }) => {
 const buildJwt = ({ userId, sessionVersion }) => {
   // JWT đặt trong cookie httpOnly nên client không đọc được token.
   const secret = process.env.JWT_SECRET;
@@ -96,7 +95,7 @@ const loginWithGoogle = async (credential) => {
     throw invalidCredential;
   }
 
-  const attributes = [...USER_PRIVATE_FIELDS, "status"];
+  const attributes = [...USER_PRIVATE_FIELDS, "status", "session_version"];
   const where = { google_sub: claims.sub };
   // Không ghi định danh Google hoặc email từ token vào log SQL.
   const findGoogleUser = () => User.findOne({ where, attributes, logging: false });
