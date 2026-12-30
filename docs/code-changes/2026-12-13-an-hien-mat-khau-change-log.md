@@ -20,6 +20,8 @@ Trạng thái: Đã triển khai, chờ người dùng nghiệm thu.
 
 ## 3. Luồng xử lý
 
+- Sau PR #31, Login và Register gửi qua `clientAuthService`. [Suite hiện hành](../../FE/my-app/tests/passwordVisibility.test.mjs#L140) có thêm ca gửi OTP với cookie và phản hồi sai hợp đồng. [Đồng bộ API · M4](2026-12-26-dong-bo-api-change-log.md#mốc-4--http-client-và-phiên)
+
 - Bấm nút hình con mắt → `PasswordInput` đổi `type` trên cùng ô → giá trị React trong form được giữ. Khi đóng hoặc mở modal, `key` đổi theo `isOpen` để tạo lại trạng thái ẩn. Khi chuyển form, form trước được tháo khỏi DOM.
 - Ví dụ thành công. Nhập dữ liệu thử vào ô xác nhận, bấm hiện rồi bấm ẩn. Ô mật khẩu chính vẫn được che. Bấm nút hình con mắt không gửi form.
 - Ví dụ lỗi. Nhập hai mật khẩu khác nhau rồi gửi Register. Form vẫn báo `Password mismatch` và giữ dữ liệu đã nhập.
@@ -29,8 +31,8 @@ Trạng thái: Đã triển khai, chờ người dùng nghiệm thu.
 | Ưu tiên | File:hàm:dòng | Logic và lý do | Rủi ro nếu sai | Cách tự kiểm chứng |
 | --- | --- | --- | --- | --- |
 | Cao | `FE/my-app/src/auth/passwordInput.jsx:PasswordInput:5` | Một trạng thái hiển thị mỗi ô. Nút có vùng chạm 44 px, tên truy cập và tắt khi modal đóng. Ô tắt tự sửa chữ ngay cả khi hiện | Mất giá trị, gửi form nhầm hoặc focus rơi vào nút vô hình | Tab vào nút, dùng Enter rồi Space và kiểm trạng thái ô |
-| Cao | `FE/my-app/src/auth/login.jsx:Login:130` và `FE/my-app/src/auth/register.jsx:Register:277` và `:317` | Truyền giá trị, sự kiện sẵn có và `key` theo trạng thái mở | Reopen giữ trạng thái hiện hoặc mất gợi ý | Hiện mật khẩu rồi đóng và mở lại. Focus vào ô mật khẩu Register để mở gợi ý |
-| Vừa | `FE/my-app/tests/passwordVisibility.test.mjs:79`, `:100`, `:140` | Kiểm ba ca qua nút thật của form và mô phỏng phản hồi HTTP | Bỏ sót khác biệt giữa đang ẩn và đang hiện khi gửi | Chạy `node --test tests/passwordVisibility.test.mjs` từ `FE/my-app` |
+| Cao | `FE/my-app/src/auth/login.jsx:Login:120` và `FE/my-app/src/auth/register.jsx:Register:232` và `:273` | Truyền giá trị, sự kiện sẵn có và `key` theo trạng thái mở | Reopen giữ trạng thái hiện hoặc mất gợi ý | Hiện mật khẩu rồi đóng và mở lại. Focus vào ô mật khẩu Register để mở gợi ý |
+| Vừa | `FE/my-app/tests/passwordVisibility.test.mjs:79`, `:100`, `:160` | Kiểm ba ca qua nút thật của form và mô phỏng phản hồi HTTP | Bỏ sót khác biệt giữa đang ẩn và đang hiện khi gửi | Chạy `node --test tests/passwordVisibility.test.mjs` từ `FE/my-app` |
 
 - Câu hỏi tự review. Nếu ô xác nhận đang hiện còn ô mật khẩu chính đang ẩn thì bấm nút của ô chính sẽ tác động đến giá trị nào? Nếu mở lại modal thì nút hình con mắt và giá trị nhập sẽ ở trạng thái nào?
 

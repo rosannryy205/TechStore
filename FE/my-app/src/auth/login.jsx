@@ -1,15 +1,15 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { clientAuthService } from "@/services/api/client/authService";
+import { InvalidApiResponseError } from "@/services/api/httpClient";
 import { useAuthModal } from "../contexts/authModalContext";
 import { useAuth } from "../contexts/authContext";
-import { useNavigate } from "react-router-dom";
 import InlineAlert from "../components/InlineAlert";
 import PasswordInput from "./passwordInput";
 import { useGoogleLogin } from "../hooks/client/useGoogleLogin";
 
 const SF_DISPLAY = "SF Pro Display, system-ui, -apple-system, sans-serif";
 const SF_TEXT = "SF Pro Text, system-ui, -apple-system, sans-serif";
-
-import { API_BASE_URL } from "@/constants/api";
 
 /**
  * Login form — rendered inside AuthModal.
@@ -49,26 +49,23 @@ export default function Login() {
     setSubmitting(true);
 
     try {
-      const res = await fetch(`${API_BASE_URL}/api/auth/login`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-        credentials: "include", // gửi cookie httpOnly
-      });
+      await clientAuthService.login({ email, password });
 
-      const payload = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(payload?.message || "Login failed");
+      // 1) refresh user từ /me để xác nhận cookie phiên hoạt động trước khi đóng modal
+      const sessionUser = await refreshMe();
+      if (!sessionUser) {
+        throw new Error(
+          "Không thể xác thực phiên đăng nhập. Vui lòng kiểm tra cài đặt cookie của trình duyệt và thử lại.",
+        );
       }
 
-      // 1) đóng modal login
+      // 2) đóng modal login sau khi đã xác nhận phiên hợp lệ
       closeModal();
-
-      // 2) refresh user từ /me để cập nhật Header + user_profile
-      await refreshMe();
 
       navigate("/");
     } catch (err) {
+      // Cookie có thể đã được trình duyệt nhận trước khi đọc body thất bại.
+      if (err instanceof InvalidApiResponseError) await refreshMe();
       setAlert({
         variant: "error",
         title: "Login failed",

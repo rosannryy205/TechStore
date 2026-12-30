@@ -5,16 +5,18 @@ const { UniqueConstraintError } = require("sequelize");
 
 const User = require("../../models/userModel");
 const assertActiveAccount = require("../../utils/assertActiveAccount");
+const { STAFF_ACCESS_FIELDS, isPendingInternalAccount, getStaffAccess } = require("../../utils/internalAccount");
 const { toPrivateUser, USER_PRIVATE_FIELDS } = require("../../utils/userSerializer");
 
 const googleClient = new OAuth2Client();
 
 const buildJwt = ({ userId }) => {
+const buildJwt = ({ userId, sessionVersion }) => {
   // JWT đặt trong cookie httpOnly nên client không đọc được token.
   const secret = process.env.JWT_SECRET;
   const expiresIn = process.env.JWT_EXPIRES_IN || "7d";
 
-  return jwt.sign({ userId }, secret, { expiresIn });
+  return jwt.sign({ userId, sessionVersion }, secret, { expiresIn });
 };
 
 /**
@@ -28,7 +30,7 @@ const loginService = async ({ email, password, allowedRoles }) => {
 
   const user = await User.findOne({
     where: { email: normalizedEmail },
-    attributes: [...USER_PRIVATE_FIELDS, "password", "status"],
+    attributes: [...USER_PRIVATE_FIELDS, ...STAFF_ACCESS_FIELDS, "password", "status", "session_version"],
   });
 
   if (!user?.password) {
@@ -48,6 +50,12 @@ const loginService = async ({ email, password, allowedRoles }) => {
 };
 
 const createSession = (user, allowedRoles) => {
+  if (Array.isArray(allowedRoles) && allowedRoles.includes("staff") && isPendingInternalAccount(user)) {
+    throw Object.assign(new Error("Tài khoản chưa được phê duyệt."), {
+      statusCode: 403,
+      code: "ACCOUNT_PENDING",
+    });
+  }
   assertActiveAccount(user);
   // Controller chọn nhóm vai trò theo cổng đăng nhập. Chỉ báo sai cổng sau khi đã xác thực mật khẩu và trạng thái tài khoản.
   if (!Array.isArray(allowedRoles) || !allowedRoles.includes(user.role)) {
@@ -57,11 +65,11 @@ const createSession = (user, allowedRoles) => {
     });
   }
 
-  const token = buildJwt({ userId: user.id });
+  const token = buildJwt({ userId: user.id, sessionVersion: user.session_version });
 
   return {
     token,
-    user: toPrivateUser(user),
+    user: { ...toPrivateUser(user), ...getStaffAccess(user) },
   };
 };
 
@@ -127,11 +135,11 @@ const loginWithGoogle = async (credential) => {
  */
 const meService = async ({ userId }) => {
   const user = await User.findByPk(userId, {
-    attributes: [...USER_PRIVATE_FIELDS, "status"],
+    attributes: [...USER_PRIVATE_FIELDS, ...STAFF_ACCESS_FIELDS, "status"],
   });
 
   assertActiveAccount(user);
-  return toPrivateUser(user);
+  return { ...toPrivateUser(user), ...getStaffAccess(user) };
 };
 
 module.exports = {

@@ -1,7 +1,7 @@
-const { QueryTypes } = require("sequelize");
+const { DataTypes, QueryTypes } = require("sequelize");
 const { sequelize, Order, User } = require("../models");
 
-const updateEnum = async (query, table, column, attribute, previousDefinitions) => {
+const updateEnum = async (query, table, column, attribute, previousDefinitions, laterDefinitions = []) => {
   const [definition] = await sequelize.query(
     "SELECT COLUMN_TYPE AS column_type FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?",
     { replacements: [table, column], type: QueryTypes.SELECT },
@@ -9,7 +9,7 @@ const updateEnum = async (query, table, column, attribute, previousDefinitions) 
   const enumType = (values) => `enum(${values.map((value) => `'${value}'`).join(",")})`;
   const values = attribute.type.values;
   // Cho phép chạy lại khi ENUM đã đúng. Chỉ nâng cấp từ danh sách cũ đã biết để tránh ghi đè giá trị riêng của DB hiện tại.
-  if (definition?.column_type === enumType(values)) return;
+  if ([values, ...laterDefinitions].some((definitionValues) => definition?.column_type === enumType(definitionValues))) return;
   if (!previousDefinitions.some((previousValues) => definition?.column_type === enumType(previousValues))) {
     throw new Error(`Unexpected enum definition for ${table}.${column}`);
   }
@@ -20,9 +20,10 @@ const updateEnum = async (query, table, column, attribute, previousDefinitions) 
 
 const migrate = async () => {
   const query = sequelize.getQueryInterface();
-  await updateEnum(query, "users", "role", User.rawAttributes.role, [
+  const role = { ...User.rawAttributes.role, type: DataTypes.ENUM("admin", "staff", "customer", "shipper") };
+  await updateEnum(query, "users", "role", role, [
     ["admin", "staff", "customer"],
-  ]);
+  ], [User.rawAttributes.role.type.values]);
   await updateEnum(query, "orders", "order_status", Order.rawAttributes.order_status, [
     ["pending", "confirmed", "processing", "shipping", "completed", "cancelled"],
     ["pending", "confirmed", "processing", "shipping", "completed", "cancelled", "awaiting_receipt", "delivery_failed"],

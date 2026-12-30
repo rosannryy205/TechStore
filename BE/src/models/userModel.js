@@ -1,5 +1,6 @@
 const { DataTypes } = require("sequelize");
 const { sequelize } = require("../config/db");
+const { PENDING_INTERNAL_ROLE } = require("../utils/internalAccount");
 
 const userModel = sequelize.define(
   "users",
@@ -38,7 +39,7 @@ const userModel = sequelize.define(
       allowNull: true,
     },
     role: {
-      type: DataTypes.ENUM("admin", "staff", "customer", "shipper"),
+      type: DataTypes.ENUM("admin", "staff", "customer", "shipper", PENDING_INTERNAL_ROLE),
       allowNull: false,
       defaultValue: "customer",
     },
@@ -47,10 +48,27 @@ const userModel = sequelize.define(
       allowNull: false,
       defaultValue: false,
     },
+    staff_task_roles: {
+      type: DataTypes.JSON,
+      allowNull: true,
+    },
     status: {
       type: DataTypes.TINYINT,
       allowNull: false,
       defaultValue: 1,
+    },
+    internal_approved_by: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+    },
+    internal_approved_at: {
+      type: DataTypes.DATE,
+      allowNull: true,
+    },
+    session_version: {
+      type: DataTypes.INTEGER.UNSIGNED,
+      allowNull: false,
+      defaultValue: 0,
     },
   },
   {

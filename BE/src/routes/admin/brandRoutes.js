@@ -10,14 +10,15 @@ const {
 const requireAuth = require("../../middleware/requireAuth");
 const requireCatalogOperator = require("../../middleware/requireCatalogOperator");
 
-router.use(requireAuth, requireCatalogOperator);
+router.use(requireAuth);
 
 // Lấy danh sách thương hiệu
-router.get("/", getAllBrandsController);
+router.get("/", requireCatalogOperator("brands", "categories", "products"), getAllBrandsController);
 
 // Thêm thương hiệu
 router.post(
   "/",
+  requireCatalogOperator("brands"),
   uploadBrand.single("logo"),
   createBrandRules(),
   handleValidationErrors,

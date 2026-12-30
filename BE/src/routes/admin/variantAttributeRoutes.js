@@ -9,10 +9,11 @@ const {
 const requireAuth = require("../../middleware/requireAuth");
 const requireCatalogOperator = require("../../middleware/requireCatalogOperator");
 
-router.use(requireAuth, requireCatalogOperator);
+router.use(requireAuth);
 
 // Attributes CRUD
-router.get("/", controller.getAllAttributes);
+router.get("/", requireCatalogOperator("variant_attributes", "products"), controller.getAllAttributes);
+router.use(requireCatalogOperator("variant_attributes"));
 router.post(
   "/",
   createAttributeRules(),

@@ -11,7 +11,7 @@ export function ProductImagesUploader({ images, onImageChange, onRemoveImage }) 
           <div className="mt-4 flex justify-center text-sm leading-6 text-gray-600">
             <label
               htmlFor="file-upload"
-              className="relative cursor-pointer rounded-md font-semibold text-[#0066cc] transition-colors hover:text-[#005bb5] focus-within:outline-none focus-within:ring-2 focus-within:ring-[#0066cc] focus-within:ring-offset-2"
+              className="relative inline-flex min-h-11 cursor-pointer items-center rounded-md px-2 font-semibold text-[#0066cc] transition-colors hover:text-[#005bb5] focus-within:outline-none focus-within:ring-2 focus-within:ring-[#0066cc] focus-within:ring-offset-2"
             >
               <span>Upload files</span>
               <input
@@ -20,13 +20,15 @@ export function ProductImagesUploader({ images, onImageChange, onRemoveImage }) 
                 type="file"
                 multiple
                 accept="image/*"
+                aria-describedby="product-image-limits"
                 className="sr-only"
                 onChange={onImageChange}
               />
             </label>
-            <p className="pl-1">or drag and drop</p>
           </div>
-          <p className="text-xs leading-5 text-gray-500">PNG, JPG, GIF up to 10MB</p>
+          <p id="product-image-limits" className="text-xs leading-5 text-gray-500">
+            Tối đa 10 ảnh, mỗi ảnh nhỏ hơn 5 MiB.
+          </p>
         </div>
       </div>
 

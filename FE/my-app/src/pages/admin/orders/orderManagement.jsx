@@ -26,6 +26,7 @@ export default function OrderManagement() {
     countsByStatus,
     activeStatus,
     searchTerm,
+    orderSearchLimit,
     paymentMethod,
     paymentStatus,
     dateRange,
@@ -97,6 +98,7 @@ export default function OrderManagement() {
       {/* 3. Bộ lọc & Tìm kiếm */}
       <OrderFilterBar
         searchTerm={searchTerm}
+        searchLimit={orderSearchLimit}
         onSearchChange={handleSearchChange}
         paymentMethod={paymentMethod}
         onPaymentMethodChange={setPaymentMethod}

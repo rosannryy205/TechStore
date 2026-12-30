@@ -64,6 +64,8 @@ _Avoid_: Tài khoản bị khóa, Tài khoản đã kích hoạt
 
 **Tài khoản khách hàng tạo bằng Google**:
 Tài khoản TechStore được tạo trong lần đầu khách hàng đăng nhập bằng tài khoản Google. Những lần đăng nhập bằng cùng tài khoản Google đưa khách về tài khoản TechStore đó.
+**Vai trò tác vụ**:
+Vai trò gắn với một nhóm công việc quản trị cụ thể mà Admin có thể giao cho Staff, chẳng hạn quản lý danh mục hoặc quản lý sản phẩm.
 
 **Delivery Claim** (Nhận đơn):
 Thao tác Shipper tự nhận trách nhiệm giao một Order ở trạng thái Đang giao. Thao tác chuyển Order sang Chờ nhận hàng và xác định Shipper phụ trách.

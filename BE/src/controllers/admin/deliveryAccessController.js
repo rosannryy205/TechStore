@@ -1,4 +1,4 @@
-const { getDeliveryAccount, updateDeliveryAccess } = require("../../services/admin/deliveryAccessService");
+const { getDeliveryAccount, updateDeliveryAccess, revokeShipperAccess } = require("../../services/admin/deliveryAccessService");
 
 const findAccount = async (req, res, next) => {
   try {
@@ -30,4 +30,24 @@ const grantShipper = async (req, res, next) => {
   }
 };
 
-module.exports = { findAccount, setOrderApproval, grantShipper };
+const setStaffRoles = async (req, res, next) => {
+  try {
+    const data = await updateDeliveryAccess({
+      adminId: req.user.id, accountId: req.params.id, staffTaskRoles: req.body.staff_task_roles,
+    });
+    return res.json({ success: true, data });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+const revokeShipper = async (req, res, next) => {
+  try {
+    const data = await revokeShipperAccess({ adminId: req.user.id, accountId: req.params.id, reason: req.body.reason });
+    return res.json({ success: true, data });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+module.exports = { findAccount, setOrderApproval, grantShipper, setStaffRoles, revokeShipper };

@@ -31,6 +31,12 @@ export function useUserProfile() {
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState(null);
 
+  useEffect(() => {
+    if (saveMessage?.type !== "success") return;
+    const timer = setTimeout(() => setSaveMessage(null), 4000);
+    return () => clearTimeout(timer);
+  }, [saveMessage]);
+
   // Sync form state when user changes without cascading renders
   const [prevUser, setPrevUser] = useState(user);
   if (prevUser !== user) {
@@ -134,12 +140,15 @@ export function useUserProfile() {
           phone: formPhone,
           address: formAddress,
         });
-        await refreshMe();
-        setSaveMessage({
-          type: "success",
-          text: "Profile updated successfully.",
-        });
-        setTimeout(() => setSaveMessage(null), 4000);
+        const refreshedUser = await refreshMe({ background: true });
+        if (refreshedUser) {
+          setSaveMessage({ type: "success", text: "Profile updated successfully." });
+        } else {
+          setSaveMessage({
+            type: "error",
+            text: "Profile saved, but account details could not refresh. Reload the page to see the latest information.",
+          });
+        }
       } catch (e) {
         setSaveMessage({
           type: "error",

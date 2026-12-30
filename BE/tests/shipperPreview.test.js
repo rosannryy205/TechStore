@@ -52,7 +52,7 @@ function postDirections(send, endpoint, userId, request = ROUTE_REQUEST) {
 
 test("bản xem thử kiểm quyền, tọa độ và chuẩn hóa kết quả Vietmap Route v4", async (t) => {
   const send = globalThis.fetch;
-  t.mock.method(User, "findByPk", (id) => ({ id, status: 1, role: id === 2 ? "customer" : "staff" }));
+  t.mock.method(User, "findByPk", (id) => ({ id, status: 1, role: id === 2 ? "customer" : "staff", session_version: 0 }));
   const endpoint = await startApp(t, "development");
 
   const upstream = t.mock.method(globalThis, "fetch", async () => new Response(JSON.stringify({

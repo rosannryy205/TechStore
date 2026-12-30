@@ -1,11 +1,22 @@
-const { loadActor, canApproveOrders } = require("../services/orderStatusService");
+const { loadActor, canApproveOrders, canCancelOrders } = require("../services/orderStatusService");
+const { getStaffAccessMode, staffTaskForbidden } = require("../utils/internalAccount");
 
-module.exports = async (req, res, next) => {
+const requireOrderOperator = async (req, res, next) => {
   try {
-    // Admin và Staff đều có thể xem đơn. Cờ duyệt dùng để hiển thị thao tác, còn advanceOrder kiểm tra lại quyền khi ghi.
     const actor = await loadActor(req.user.id, true);
+    const canApprove = canApproveOrders(actor);
+    const mode = getStaffAccessMode(actor);
+    if (mode !== "legacy" && !canApprove) {
+      return next(staffTaskForbidden());
+    }
     req.user.role = actor.role;
-    req.user.canApproveOrders = canApproveOrders(actor);
-    next();
-  } catch (error) { next(error); }
+    req.user.canApproveOrders = canApprove;
+    req.user.canCancelOrders = canCancelOrders(actor);
+    req.user.canPreviewDelivery = actor.role === "admin" || mode === "legacy";
+    return next();
+  } catch (error) {
+    return next(error);
+  }
 };
+
+module.exports = requireOrderOperator;

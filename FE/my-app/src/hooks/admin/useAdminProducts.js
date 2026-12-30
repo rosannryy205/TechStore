@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { adminProductService } from "@/services/api/admin/productService";
-import { API_BASE_URL } from "@/constants/api";
 
 export function useAdminProducts() {
   const [products, setProducts] = useState([]);
@@ -44,10 +43,7 @@ export function useAdminProducts() {
             price: p.variants && p.variants.length > 0 ? p.variants[0].price : 0,
             stock: p.variants ? p.variants.reduce((acc, v) => acc + v.stock, 0) : 0,
             status: p.status === 1 ? "Còn hàng" : "Hết hàng",
-            image:
-              p.images && p.images.length > 0
-                ? `${API_BASE_URL}${p.images[0].img_url}`
-                : "https://placehold.co/100",
+            image: p.images?.[0]?.img_url,
             isHidden: false,
             variants: p.variants
               ? p.variants.map((v) => ({

@@ -1,6 +1,8 @@
 import { useEffect, useRef } from "react";
 import { MagnifyingGlassIcon, UserCircleIcon } from "@heroicons/react/24/outline";
 import InlineAlert from "@/components/InlineAlert";
+import StaffTaskRoleForm from "@/components/admin/access/staffTaskRoleForm";
+import PendingInternalAccounts from "@/components/admin/access/pendingInternalAccounts";
 import { useAdminDeliveryAccess } from "@/hooks/admin/useAdminDeliveryAccess";
 
 const ROLE_LABELS = {
@@ -8,7 +10,9 @@ const ROLE_LABELS = {
   staff: "Nhân viên",
   customer: "Khách hàng",
   shipper: "Shipper",
+  pending_internal: "Chưa cấp vai trò",
 };
+const ACCOUNT_STATUS_LABELS = { 0: "Đã khóa", 1: "Đang hoạt động", 2: "Chờ phê duyệt" };
 
 const DESIGN_TOKENS = {
   "--access-primary": "#0066cc",
@@ -38,9 +42,12 @@ export default function DeliveryAccess() {
     isSaving,
     isConfirmingShipper,
     canGrantShipper,
+    canRevokeShipper,
+    pendingRefresh,
     findAccount,
-    toggleApproval,
+    saveStaffRoles,
     grantShipper,
+    revokeShipper,
     openShipperConfirmation,
     closeShipperConfirmation,
   } = useAdminDeliveryAccess();
@@ -83,6 +90,11 @@ export default function DeliveryAccess() {
     closeShipperConfirmation();
   }
 
+  function handleRevoke(event) {
+    event.preventDefault();
+    return revokeShipper(new FormData(event.currentTarget).get("reason"));
+  }
+
   return (
     <section
       aria-labelledby="delivery-access-heading"
@@ -95,10 +107,12 @@ export default function DeliveryAccess() {
             id="delivery-access-heading"
             className="text-balance text-[28px] leading-[1.14] font-semibold [font-family:var(--access-display)] min-[420px]:text-[34px] min-[1069px]:text-[40px]"
           >
-            Quyền duyệt và giao hàng
+            Phân quyền
           </h1>
-          <p className="mt-2 text-(--access-muted)">Quản lý quyền duyệt đơn của nhân viên và cấp vai trò Shipper.</p>
+          <p className="mt-2 text-(--access-muted)">Phê duyệt hồ sơ nội bộ và quản lý vai trò tác vụ, giao hàng.</p>
         </header>
+
+        <PendingInternalAccounts refreshCount={pendingRefresh} className={`${CARD} mb-6`} />
 
         <div className="grid items-start gap-6 @min-[834px]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
           <section aria-labelledby="access-search-heading" className={CARD}>
@@ -147,18 +161,19 @@ export default function DeliveryAccess() {
                   </div>
                   <div>
                     <dt className={CAPTION}>Trạng thái tài khoản</dt>
-                    <dd className="mt-1 font-semibold">{account.status === 1 ? "Đang hoạt động" : "Đã khóa"}</dd>
+                    <dd className="mt-1 font-semibold">{ACCOUNT_STATUS_LABELS[account.status] ?? "Không xác định"}</dd>
                   </div>
                 </dl>
 
-                {account.role === "staff" && (
-                  <div className="mt-6 border-t border-(--access-hairline) pt-[17px]">
-                    <h3 className="font-semibold">Quyền duyệt đơn</h3>
-                    <p className={CAPTION}>{account.can_approve_orders ? "Đã cấp quyền duyệt đơn" : "Chưa cấp quyền duyệt đơn"}</p>
-                    <button type="button" className={`${PRIMARY_BUTTON} mt-3`} aria-disabled={isBusy} onClick={toggleApproval}>
-                      {account.can_approve_orders ? "Thu hồi quyền duyệt đơn" : "Cấp quyền duyệt đơn"}
-                    </button>
-                  </div>
+                {account.role === "staff" && account.status === 1 && (
+                  <StaffTaskRoleForm
+                    key={`${account.id}:${account.staff_access_mode}`}
+                    account={account}
+                    isBusy={isBusy}
+                    onSave={saveStaffRoles}
+                    primaryClass={PRIMARY_BUTTON}
+                    secondaryClass={SECONDARY_BUTTON}
+                  />
                 )}
 
                 {canGrantShipper && (
@@ -181,6 +196,40 @@ export default function DeliveryAccess() {
                     ) : (
                       <button type="button" ref={shipperTrigger} className={PRIMARY_BUTTON} disabled={isBusy} onClick={openShipperConfirmation}>
                         Cấp vai trò Shipper
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {account.role === "shipper" && (
+                  <div className="mt-6 border-t border-(--access-hairline) pt-[17px]">
+                    {!canRevokeShipper ? (
+                      <p className={CAPTION}>
+                        {account.status === 1
+                          ? "Không thể thu hồi vì chưa xác định được nguồn cấp quyền Shipper."
+                          : "Chỉ có thể thu hồi quyền của Shipper đang hoạt động."}
+                      </p>
+                    ) : isConfirmingShipper ? (
+                      <form onSubmit={handleRevoke} aria-labelledby="revoke-shipper-heading" className="space-y-3 rounded-[11px] bg-(--access-parchment) p-[17px]">
+                        <h3 id="revoke-shipper-heading" className="font-semibold">Xác nhận thu hồi quyền Shipper</h3>
+                        <p className={`${CAPTION} wrap-anywhere`}>
+                          Tài khoản <strong>{account.email}</strong> sẽ chuyển về{" "}
+                          {account.shipper_revoke_target === "pending_internal" ? "Chờ phê duyệt nội bộ" : "Khách hàng đang hoạt động"}.
+                          Phiên đăng nhập hiện tại sẽ hết hiệu lực.
+                        </p>
+                        <label htmlFor="shipper-revoke-reason" className={`${CAPTION} block font-semibold`}>Lý do thu hồi (tối đa 500 ký tự)</label>
+                        <textarea id="shipper-revoke-reason" name="reason" required maxLength={500} rows={3} readOnly={isBusy}
+                          className={`block min-h-11 w-full rounded-[11px] border border-(--access-hairline) bg-(--access-canvas) p-3 ${FOCUS}`} />
+                        <div className="flex flex-wrap gap-2">
+                          <button type="button" ref={cancelConfirmation} className={SECONDARY_BUTTON} disabled={isBusy} onClick={handleCancelConfirmation}>
+                            Quay lại
+                          </button>
+                          <button type="submit" className={PRIMARY_BUTTON} aria-disabled={isBusy}>Xác nhận thu hồi</button>
+                        </div>
+                      </form>
+                    ) : (
+                      <button type="button" ref={shipperTrigger} className={SECONDARY_BUTTON} disabled={isBusy} onClick={openShipperConfirmation}>
+                        Thu hồi quyền Shipper
                       </button>
                     )}
                   </div>

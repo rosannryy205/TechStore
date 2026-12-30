@@ -15,6 +15,8 @@ Tạo ngày 2026-12-03 · Mốc sửa lỗi cục bộ · Baseline `a1960e2fe680
 
 ## 3. Luồng xử lý
 
+- Trang sản phẩm và trang quản trị `/admin/comments` hiện dùng chung thẻ đánh giá và đoạn phân giải URL ảnh/video. [Đồng bộ API · M5](2026-12-26-dong-bo-api-change-log.md#mốc-5--màn-hình-đánh-giá-trong-khu-quản-trị)
+
 - API đánh giá → `CommentSection` → `CommentItem` → `resolveProductImageUrl` → thẻ ảnh hoặc video.
 - Ví dụ `/uploads/reviews/1796298589613-861020105.png` → URL cùng đường dẫn trên Backend → HTTP 200 `image/png`. Tệp hỏng hoặc thiếu vẫn thất bại theo cơ chế tải media của trình duyệt.
 
@@ -22,8 +24,8 @@ Tạo ngày 2026-12-03 · Mốc sửa lỗi cục bộ · Baseline `a1960e2fe680
 
 | Ưu tiên | File:hàm:dòng | Logic và lý do | Rủi ro nếu sai | Cách tự kiểm chứng |
 | --- | --- | --- | --- | --- |
-| Cao | `FE/my-app/src/components/comments/commentItem.jsx:CommentItem:157` | Dùng helper URL ảnh có sẵn cho `src` của ảnh và video | Media gửi request sang sai origin | Mở Network trên trang chi tiết và kiểm tra Request URL của ảnh |
-| Vừa | `FE/my-app/tests/authSession.test.mjs:đánh giá tải ảnh và video đính kèm từ Backend:94` | Kiểm tra URL thực tế của các thẻ sau khi nhận response đánh giá | Tái xuất hiện URL tương đối hoặc sửa nhầm URL tuyệt đối | Chạy test hồi quy từ `FE/my-app` |
+| Cao | [commentItem.jsx · URL media](../../FE/my-app/src/components/comments/commentItem.jsx#L186) | Dùng helper URL ảnh có sẵn cho `src` của ảnh và video | Media gửi request sang sai origin | Mở Network trên trang chi tiết và kiểm tra Request URL của ảnh |
+| Vừa | [authSession.test.mjs · ảnh và video đính kèm](../../FE/my-app/tests/authSession.test.mjs#L149) | Kiểm tra URL thực tế của các thẻ sau khi nhận response đánh giá | Tái xuất hiện URL tương đối hoặc sửa nhầm URL tuyệt đối | Chạy test hồi quy từ `FE/my-app` |
 
 - Câu hỏi tự review. Trình duyệt gửi yêu cầu tới máy chủ nào nếu `src` chỉ là `/uploads/reviews/…`?
 

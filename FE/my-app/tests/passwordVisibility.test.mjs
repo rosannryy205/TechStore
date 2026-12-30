@@ -137,6 +137,26 @@ test("Hai ô đăng ký hiển thị độc lập và vẫn kiểm tra mật kh�
   assert.deepEqual(requests[0].body, { email: "test@example.com", password: "Demo!123", code: "123456" });
 });
 
+test("gửi mã đăng ký giữ cookie và báo lỗi khi phản hồi sai hợp đồng", async (t) => {
+  const responses = [new Response("<html>Proxy fallback</html>"), Response.json({}), new Response(null, { status: 204 })];
+  const request = t.mock.method(globalThis, "fetch", async () => responses.shift());
+  await clickButton("Register now");
+  await enterValue("register-email", "test@example.com");
+  await clickButton("Send Code");
+
+  const [url, options] = request.mock.calls[0].arguments;
+  assert.ok(url.endsWith("/api/register/send-code"));
+  assert.equal(options.credentials, "include");
+  assert.equal(new Headers(options.headers).get("content-type"), "application/json");
+  assert.deepEqual(JSON.parse(options.body), { email: "test@example.com" });
+  assert.match(document.querySelector('[role="alert"]').textContent, /Send code failed.*Phản hồi API không hợp lệ/);
+  for (let retry = 0; retry < 2; retry++) {
+    await clickButton("Send Code");
+    assert.match(document.querySelector('[role="alert"]').textContent, /Send code failed.*Phản hồi API không hợp lệ/);
+  }
+  assert.equal(request.mock.callCount(), 3);
+});
+
 test("Mật khẩu được che khi mở lại modal hoặc quay lại form", async () => {
   await enterValue("login-password", "Demo!123");
   await clickButton("Hiện mật khẩu");

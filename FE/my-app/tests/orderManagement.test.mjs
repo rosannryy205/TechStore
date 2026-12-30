@@ -95,6 +95,22 @@ test("phản hồi query cũ dù trả sau cũng không ghi đè query mới", a
   assert.deepEqual(state.orders.map((row) => row.id), [20]);
 });
 
+test("tìm đơn đếm sau trim như BE và giữ kết quả khi vượt 100 ký tự", async () => {
+  await mount();
+  const valid = `  ${"✈️".repeat(100)}`;
+  await act(async () => state.handleSearchChange(valid));
+  await wait();
+  assert.equal(new URL(requests.at(-1).url).searchParams.get("search"), valid);
+  await respond(requests.at(-1), listing([order(7)]));
+  const requestCount = requests.length;
+  await act(async () => state.handleSearchChange(`${valid}X`));
+  await wait();
+  assert.equal(requests.length, requestCount);
+  assert.equal(state.searchTerm, valid);
+  assert.deepEqual(state.orders.map(({ id }) => id), [7]);
+  assert.match(state.notification.message, /100 ký tự/);
+});
+
 test("sau duyệt đơn rời filter, drawer vẫn giữ mở và tải chi tiết độc lập", async () => {
   await mount([order(7)]);
   await act(async () => state.handleOpenDetail(state.orders[0]));
@@ -167,4 +183,27 @@ test("component khách không suy đoán dữ liệu legacy thành COD hoặc ch
   assert.ok(!drawer.includes("COD"));
   assert.ok(!drawer.includes("Chờ xử lý"));
   assert.ok(!card.includes("Hủy đơn hàng"));
+});
+
+test("hồ sơ đã lưu nhưng tải lại lỗi giữ phiên và báo chưa cập nhật hiển thị", async () => {
+  let profile;
+  function ProfileHarness() { profile = useUserProfile(); return null; }
+  router = createMemoryRouter([{ path: "/profile", element: React.createElement(ProfileHarness) }], { initialEntries: ["/profile"] });
+  await act(async () => root.render(React.createElement(AuthProvider, null, React.createElement(RouterProvider, { router }))));
+  await respond(requests.at(-1), { data: { user: { id: 3, name: "Khách", role: "customer" } } });
+  await respond(requests.at(-1), { data: [] });
+  await act(async () => profile.setFormName("Tên mới"));
+  let save;
+  await act(async () => { save = profile.handleSaveProfile({ preventDefault() {} }); });
+  const update = requests.at(-1);
+  assert.ok(update.url.endsWith("/api/users/profile"));
+  await respond(update, { data: { user: { id: 3, role: "customer", name: "Tên mới" } } });
+  const refresh = requests.at(-1);
+  assert.ok(refresh.url.endsWith("/api/auth/me"));
+  await respond(refresh, { message: "Thử lại sau" }, 503);
+  await save;
+  assert.equal(router.state.location.pathname, "/profile");
+  assert.equal(profile.user.id, 3);
+  assert.equal(profile.formName, "Tên mới");
+  assert.match(profile.saveMessage.text, /saved.*refresh/i);
 });

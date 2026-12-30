@@ -5,6 +5,7 @@ const requireAuth = require("../../middleware/requireAuth");
 const requireOrderOperator = require("../../middleware/requireOrderOperator");
 const { getDirections } = require("../../controllers/admin/shipperPreviewController");
 const { directionsRules, validateDirections } = require("../../validators/shipperPreviewValidators");
+const { staffTaskForbidden } = require("../../utils/internalAccount");
 
 const router = Router();
 const directionsLimiter = rateLimit({
@@ -16,10 +17,18 @@ const directionsLimiter = rateLimit({
   message: { success: false, message: "Bạn đã yêu cầu chỉ đường quá nhiều lần. Hãy thử lại sau một phút." },
 });
 
+const requireShipperPreviewAccess = (req, res, next) => {
+  if (!req.user.canPreviewDelivery) {
+    return next(staffTaskForbidden());
+  }
+  return next();
+};
+
 router.post(
   "/directions",
   requireAuth,
   requireOrderOperator,
+  requireShipperPreviewAccess,
   directionsLimiter,
   directionsRules,
   validateDirections,

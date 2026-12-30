@@ -1,3 +1,4 @@
+import InlineAlert from "@/components/InlineAlert";
 import Notification from "@/components/notification";
 import { SF_DISPLAY, SF_TEXT } from "@/constants/typography";
 import { useAdminAttributes } from "@/hooks/admin/useAdminAttributes";
@@ -7,6 +8,7 @@ import AttributeTable from "@/components/admin/attribute/AttributeTable";
 export default function AttributeManagement() {
   const {
     attributes,
+    loadError,
     isLoading,
     error,
     notification,
@@ -50,7 +52,7 @@ export default function AttributeManagement() {
           </div>
 
           <div className="lg:col-span-2">
-            <AttributeTable attributes={attributes} />
+            {loadError ? <InlineAlert variant="error" message={loadError} /> : <AttributeTable attributes={attributes} />}
           </div>
         </div>
       </div>

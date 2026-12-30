@@ -91,8 +91,9 @@ export function useAdminCategories() {
       });
       await fetchCategories();
     } catch (err) {
-      setError(err?.message || "Thêm danh mục thất bại");
-      showNotification(err?.message || "Thêm danh mục thất bại", "error");
+      const message = err?.payload?.errors?.[0]?.msg || err?.message || "Thêm danh mục thất bại";
+      setError(message);
+      showNotification(message, "error");
     } finally {
       setIsLoading(false);
     }

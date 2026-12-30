@@ -22,6 +22,8 @@ export default function CommentSection({
   isAuthenticated,
   user,
   onRequireLogin,
+  heading = "Đánh giá sản phẩm",
+  isManagementView = false,
 }) {
   const currentUserId = user?.id;
   const {
@@ -53,8 +55,9 @@ export default function CommentSection({
           fontFamily: "SF Pro Text, system-ui, -apple-system, sans-serif",
         }}
       >
-        <div className="mt-10">
-          <div className="h-8 w-64 bg-[#f5f5f7] rounded animate-pulse" />
+        <p role="status" className="sr-only">Đang tải đánh giá…</p>
+        <div aria-hidden="true" className="mt-10">
+          <div className="h-8 w-64 max-w-full bg-[#f5f5f7] rounded animate-pulse" />
           <div className="mt-4 space-y-4">
             {[1, 2, 3].map((i) => (
               <div
@@ -89,13 +92,13 @@ export default function CommentSection({
           fontFamily: "SF Pro Text, system-ui, -apple-system, sans-serif",
         }}
       >
-        <p className="text-[17px] font-normal tracking-[-0.374px] leading-[1.47] text-[#1d1d1f]">
+        <p role="alert" className="text-[17px] font-normal tracking-[-0.374px] leading-[1.47] text-[#1d1d1f]">
           {error}
         </p>
         <button
           type="button"
           onClick={reloadReviews}
-          className="mt-4 inline-flex items-center justify-center rounded-full bg-[#0066cc] text-white text-[14px] font-normal px-5 py-2 hover:bg-[#0071e3] active:scale-95 transition-all cursor-pointer border-none outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:ring-offset-2"
+          className="mt-4 inline-flex min-h-11 items-center justify-center rounded-full bg-[#0066cc] text-white text-[14px] font-normal px-5 py-2 hover:bg-[#0071e3] active:scale-95 transition-all cursor-pointer border-none outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:ring-offset-2"
           style={{
             fontFamily: "SF Pro Text, system-ui, -apple-system, sans-serif",
           }}
@@ -116,12 +119,12 @@ export default function CommentSection({
       {/* Header */}
       <div className="flex items-baseline justify-between gap-4 flex-wrap">
         <h2
-          className="text-[24px] sm:text-[28px] font-semibold tracking-[-0.374px] leading-[1.1] text-[#1d1d1f]"
+          className="text-[24px] sm:text-[28px] font-semibold tracking-[-0.374px] leading-[1.1] text-[#1d1d1f] wrap-anywhere"
           style={{
             fontFamily: "SF Pro Display, system-ui, -apple-system, sans-serif",
           }}
         >
-          Đánh giá sản phẩm
+          {heading}
         </h2>
         <span className="text-[14px] text-[#7a7a7a]">
           {comments.length} đánh giá
@@ -130,21 +133,30 @@ export default function CommentSection({
 
       {/* Thông báo lỗi khi gửi (nhưng vẫn còn comment cũ) */}
       {error && comments.length > 0 && (
-        <div className="mt-4 rounded-[11px] bg-red-50 px-4 py-3 text-[14px] text-red-700">
-          {error}
+        <div role="alert" className="mt-4 rounded-[11px] bg-red-50 px-4 py-3 text-[14px] text-red-700">
+          <p>{error}</p>
+          <button
+            type="button"
+            onClick={reloadReviews}
+            className="min-h-11 rounded-md px-2 text-[#0066cc] underline focus-visible:outline-2 focus-visible:outline-[#0071e3]"
+          >
+            Tải lại đánh giá
+          </button>
         </div>
       )}
 
       {/* Form bình luận */}
-      <div className="mt-6">
-        <CommentForm
-          isAuthenticated={isAuthenticated}
-          hasPurchased={hasPurchased}
-          onSubmit={handleSubmitComment}
-          onRequireLogin={onRequireLogin}
-          isSubmitting={isSubmitting}
-        />
-      </div>
+      {!isManagementView && (
+        <div className="mt-6">
+          <CommentForm
+            isAuthenticated={isAuthenticated}
+            hasPurchased={hasPurchased}
+            onSubmit={handleSubmitComment}
+            onRequireLogin={onRequireLogin}
+            isSubmitting={isSubmitting}
+          />
+        </div>
+      )}
 
       {/* Danh sách bình luận */}
       <div className="mt-8 space-y-4">
@@ -154,9 +166,9 @@ export default function CommentSection({
             <p className="text-[17px] font-normal tracking-[-0.374px] leading-[1.47] text-[#1d1d1f]">
               Chưa có đánh giá nào.
             </p>
-            <p className="mt-2 text-[14px] text-[#7a7a7a]">
-              Hãy là người đầu tiên đánh giá sản phẩm này!
-            </p>
+            {!isManagementView && (
+              <p className="mt-2 text-[14px] text-[#7a7a7a]">Hãy là người đầu tiên đánh giá sản phẩm này!</p>
+            )}
           </div>
         ) : (
           <>
@@ -166,7 +178,7 @@ export default function CommentSection({
                 comment={comment}
                 currentUser={user}
                 currentUserId={currentUserId}
-                onLike={handleLike}
+                onLike={isManagementView ? undefined : handleLike}
                 onReply={handleReply}
                 isAdmin={isAdmin}
               />
@@ -178,7 +190,7 @@ export default function CommentSection({
                 <button
                   type="button"
                   onClick={handleLoadMore}
-                  className="inline-flex items-center justify-center rounded-full bg-transparent text-[#0066cc] text-[15px] font-normal px-6 py-2.5 border border-[#0066cc] hover:bg-[rgba(0,102,204,0.06)] active:scale-95 transition-all cursor-pointer outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:ring-offset-2"
+                  className="inline-flex min-h-11 items-center justify-center rounded-full bg-transparent text-[#0066cc] text-[15px] font-normal px-6 py-2.5 border border-[#0066cc] hover:bg-[rgba(0,102,204,0.06)] active:scale-95 transition-all cursor-pointer outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:ring-offset-2"
                   style={{
                     fontFamily:
                       "SF Pro Text, system-ui, -apple-system, sans-serif",

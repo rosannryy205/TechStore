@@ -2,6 +2,8 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
 import { adminOrderService, exportOrdersCsv } from "@/services/api/admin/orderService";
 
+const ORDER_SEARCH_LIMIT = 100;
+
 export function useAdminOrders() {
   const [searchParams, setSearchParams] = useSearchParams();
   const activeStatus = searchParams.get("status") || "all";
@@ -144,10 +146,19 @@ export function useAdminOrders() {
     orders: result.data, loading, error, refreshOrders, detailLoading, detailError, busy, bulkResult,
     canApproveOrders: result.can_approve_orders === true,
     totalOrders: result.total, currentPage: result.page, totalPages: result.totalPages, countsByStatus: result.countsByStatus,
-    activeStatus, searchTerm: filters.search, paymentMethod: filters.paymentMethod, paymentStatus: filters.paymentStatus, dateRange: filters.dateRange, sortBy: filters.sortBy,
+    activeStatus, searchTerm: filters.search, orderSearchLimit: ORDER_SEARCH_LIMIT,
+    paymentMethod: filters.paymentMethod, paymentStatus: filters.paymentStatus, dateRange: filters.dateRange, sortBy: filters.sortBy,
     selectedOrderIds, selectedOrder, isDrawerOpen, isCancelModalOpen, isPrintModalOpen, printOrder, notification,
     closeNotification: () => setNotification((previous) => ({ ...previous, isOpen: false })),
-    handleTabChange, handleSearchChange: (value) => changeFilter("search", value),
+    handleTabChange, handleSearchChange: (value) => {
+      // Đếm sau trim như validator BE, kể cả ký tự có dấu chọn kiểu hiển thị emoji.
+      const searchLength = [...value.trim().replace(/([^\uFE0E\uFE0F])[\uFE0E\uFE0F]/gu, "$1")].length;
+      if (searchLength > ORDER_SEARCH_LIMIT) {
+        showNotification(`Tìm kiếm tối đa ${ORDER_SEARCH_LIMIT} ký tự.`, "error");
+        return;
+      }
+      changeFilter("search", value);
+    },
     setPaymentMethod: (value) => changeFilter("paymentMethod", value), setPaymentStatus: (value) => changeFilter("paymentStatus", value), setDateRange: (value) => changeFilter("dateRange", value), setSortBy: (value) => changeFilter("sortBy", value),
     handlePageChange,
     handleSelectOne: (id, checked) => { if (!busy && !loading) setSelectedOrderIds((previous) => checked ? [...new Set([...previous, id])] : previous.filter((item) => item !== id)); },

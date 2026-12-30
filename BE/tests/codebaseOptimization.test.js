@@ -447,3 +447,42 @@ test("review sai biến thể dọn media đã upload", async (t) => {
   assert.deepEqual(await fs.readdir(directory), []);
   assert.equal(await ReviewMedia.count(), count);
 });
+
+test("checkout từ chối bank và giữ các phương thức thanh toán hiện có", async () => {
+  const customer = await User.create({
+    name: "Checkout Customer",
+    email: "checkout@example.test",
+    role: "customer",
+    status: 1,
+  });
+  const user = customer.id;
+  const variant = await ProductVariant.create({
+    product_id: 2,
+    sku: "CHECKOUT-PAYMENT",
+    price: 100,
+    sale_price: 0,
+    stock: 4,
+  });
+  assert.equal((await addCartItem(user, 2, variant.id)).status, 200);
+  const before = await api("/api/cart", { user });
+
+  const rejected = await checkout(user, "bank");
+  assert.equal(rejected.status, 400);
+  assert.deepEqual(rejected.body, {
+    success: false,
+    message: "Payment method must be one of: cod, vnpay, momo",
+  });
+  assert.deepEqual(await api("/api/cart", { user }), before);
+  assert.equal(await Order.count({ where: { user_id: user } }), 0);
+  assert.equal((await variant.reload()).stock, 4);
+
+  const defaultOrder = await api("/api/orders", { user, method: "POST", body: shippingInfo });
+  assert.equal(defaultOrder.status, 201);
+  assert.equal(defaultOrder.body.data.payment_method, "cod");
+  for (const method of ["cod", "vnpay", "momo"]) {
+    assert.equal((await addCartItem(user, 2, variant.id)).status, 200);
+    const order = await checkout(user, method);
+    assert.equal(order.status, 201);
+    assert.equal(order.body.data.payment_method, method);
+  }
+});

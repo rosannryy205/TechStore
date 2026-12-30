@@ -7,7 +7,7 @@ const requireAuth = require("../../middleware/requireAuth");
 const requireCatalogOperator = require("../../middleware/requireCatalogOperator");
 
 // Kiểm quyền trước khi Multer ghi ảnh xuống đĩa. Validator cần chạy sau Multer để đọc các trường multipart.
-router.use(requireAuth, requireCatalogOperator);
+router.use(requireAuth, requireCatalogOperator("products"));
 
 router.post(
   "/",
