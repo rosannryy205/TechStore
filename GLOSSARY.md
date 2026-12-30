@@ -62,6 +62,9 @@ _Avoid_: Admin giao hàng, Staff giao hàng
 Tài khoản đăng ký ở khu nội bộ đã xác thực quyền truy cập email, đang chờ Admin đối chiếu nhân sự và cấp vai trò. Tài khoản chưa có quyền đăng nhập hay thực hiện tác vụ.
 _Avoid_: Tài khoản bị khóa, Tài khoản đã kích hoạt
 
+**Tài khoản khách hàng tạo bằng Google**:
+Tài khoản TechStore được tạo trong lần đầu khách hàng đăng nhập bằng tài khoản Google. Những lần đăng nhập bằng cùng tài khoản Google đưa khách về tài khoản TechStore đó.
+
 **Delivery Claim** (Nhận đơn):
 Thao tác Shipper tự nhận trách nhiệm giao một Order ở trạng thái Đang giao. Thao tác chuyển Order sang Chờ nhận hàng và xác định Shipper phụ trách.
 

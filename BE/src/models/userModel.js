@@ -28,6 +28,11 @@ const userModel = sequelize.define(
       type: DataTypes.STRING(255),
       allowNull: true,
     },
+    google_sub: {
+      type: DataTypes.STRING(255).BINARY,
+      allowNull: true,
+      unique: "users_google_sub_unique",
+    },
     avatar: {
       type: DataTypes.STRING(255),
       allowNull: true,

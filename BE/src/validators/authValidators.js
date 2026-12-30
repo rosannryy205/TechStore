@@ -30,6 +30,25 @@ const loginRules = () => [
   body("password").notEmpty().withMessage("Password is required"),
 ];
 
+const requireGoogleLoginOrigin = (req, res, next) => {
+  const origin = req.get("Origin");
+  const origins = (process.env.CORS_ORIGIN || "").split(",").map((value) => value.trim());
+  if (!origin || origin === "null" || !origins.includes(origin)) {
+    return res.status(403).json({ success: false, message: "Nguồn đăng nhập Google không hợp lệ." });
+  }
+  if (!req.is("application/json")) {
+    return res.status(415).json({ success: false, message: "Yêu cầu đăng nhập Google phải dùng JSON." });
+  }
+  return next();
+};
+
+const googleLoginRules = () => [
+  body("credential")
+    .custom((value) => typeof value === "string" && value.length <= 8192
+      && /^[\w-]+\.[\w-]+\.[\w-]+$/.test(value))
+    .withMessage("Thông tin xác thực Google không hợp lệ."),
+];
+
 /**
  * Validation rules cho POST /api/register/send-code
  */
@@ -72,6 +91,8 @@ const registerRules = () => [
 module.exports = {
   handleValidationErrors,
   loginRules,
+  requireGoogleLoginOrigin,
+  googleLoginRules,
   sendCodeRules,
   registerRules,
 };
