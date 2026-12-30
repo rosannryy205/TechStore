@@ -1,5 +1,12 @@
 import { httpRequest, InvalidApiResponseError } from "@/services/api/httpClient";
 
+export const loginWithGoogle = (credential, signal) => httpRequest("/api/auth/google", {
+  method: "POST",
+  body: JSON.stringify({ credential }),
+  notifySessionRejection: false,
+  signal,
+});
+
 async function submitAuth(endpoint, body) {
   const payload = await httpRequest(endpoint, {
     method: "POST",

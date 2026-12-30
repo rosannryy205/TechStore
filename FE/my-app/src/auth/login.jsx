@@ -6,6 +6,7 @@ import { useAuthModal } from "../contexts/authModalContext";
 import { useAuth } from "../contexts/authContext";
 import InlineAlert from "../components/InlineAlert";
 import PasswordInput from "./passwordInput";
+import { useGoogleLogin } from "../hooks/client/useGoogleLogin";
 
 const SF_DISPLAY = "SF Pro Display, system-ui, -apple-system, sans-serif";
 const SF_TEXT = "SF Pro Text, system-ui, -apple-system, sans-serif";
@@ -22,9 +23,27 @@ export default function Login() {
   const navigate = useNavigate();
   const { isOpen, openRegister, openForgetPassword, closeModal } = useAuthModal();
   const { refreshMe } = useAuth();
+  const {
+    buttonRef: googleButtonRef,
+    isConfigured: isGoogleConfigured,
+    isSubmitting: isGoogleSubmitting,
+  } = useGoogleLogin({
+    isOpen,
+    isPasswordSubmitting: submitting,
+    onSuccess: async (signal) => {
+      const user = await refreshMe();
+      if (signal.aborted) return;
+      if (!user) throw new Error("Không thể cập nhật phiên đăng nhập. Vui lòng thử lại.");
+      setAlert(null);
+      closeModal();
+      navigate("/");
+    },
+    onError: (message) => setAlert({ variant: "error", title: "Đăng nhập Google", message }),
+  });
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (isGoogleSubmitting) return;
 
     setAlert(null);
     setSubmitting(true);
@@ -146,7 +165,7 @@ export default function Login() {
         {/* Submit */}
         <button
           type="submit"
-          disabled={submitting}
+          disabled={submitting || isGoogleSubmitting}
           className="mt-2 w-full h-11 rounded-full bg-[#0066cc] text-white text-[17px] font-normal tracking-[-0.374px] leading-[1.47] border-none cursor-pointer hover:bg-[#0071e3] active:scale-[0.95] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0071e3] focus-visible:ring-offset-2 disabled:opacity-60 disabled:cursor-not-allowed"
           style={{ fontFamily: SF_TEXT }}
         >
@@ -165,6 +184,21 @@ export default function Login() {
         </span>
         <div className="flex-1 h-px bg-[#e0e0e0]" />
       </div>
+
+      {isGoogleConfigured ? (
+        <div className="mt-6">
+          <div
+            ref={googleButtonRef}
+            className="flex w-full justify-center"
+            inert={submitting || isGoogleSubmitting}
+          />
+          {isGoogleSubmitting ? (
+            <p className="mt-2 text-center text-sm text-[#333333]" role="status">
+              Đang đăng nhập bằng Google…
+            </p>
+          ) : null}
+        </div>
+      ) : null}
 
       {/* Register link */}
       <div className="mt-6 text-center">
